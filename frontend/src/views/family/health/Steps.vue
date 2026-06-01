@@ -1,0 +1,206 @@
+<template>
+  <div class="health-detail">
+    <section class="hero-section">
+      <span class="hero-icon">👟</span>
+      <h1 class="hero-title">步数统计</h1>
+      <p class="hero-subtitle">每日运动量一目了然</p>
+    </section>
+    <section class="content-section">
+      <div class="current-value">
+        <span class="value-label">今日步数</span>
+        <div class="value-display">
+          <span class="value-number">5,832</span>
+          <span class="value-unit">步</span>
+        </div>
+        <span class="value-status normal">目标完成 73%</span>
+      </div>
+      <div class="progress-card">
+        <div class="progress-item">
+          <span class="progress-label">距离</span>
+          <span class="progress-value">4.2 公里</span>
+        </div>
+        <div class="progress-item">
+          <span class="progress-label">消耗热量</span>
+          <span class="progress-value">186 千卡</span>
+        </div>
+        <div class="progress-item">
+          <span class="progress-label">活动时长</span>
+          <span class="progress-value">58 分钟</span>
+        </div>
+      </div>
+      <div class="info-grid">
+        <div class="info-item">
+          <span class="info-label">日目标</span>
+          <span class="info-value">8,000 步</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">数据更新</span>
+          <span class="info-value">实时同步</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.health-detail {
+  background: #ffffff;
+  color: #1a1a1a;
+  min-height: 100vh;
+}
+
+.hero-section {
+  height: 50vh;
+  min-height: 350px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafb 100%);
+  text-align: center;
+  padding: 2rem;
+}
+
+.hero-icon {
+  font-size: 5rem;
+  margin-bottom: 1rem;
+}
+
+.hero-title {
+  font-size: clamp(2.5rem, 6vw, 4rem);
+  font-weight: 700;
+  color: #1a1a1a;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.5rem;
+}
+
+.hero-subtitle {
+  font-size: 1.25rem;
+  color: #666666;
+}
+
+.content-section {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 4rem 2rem;
+}
+
+.current-value {
+  background: #f8fafb;
+  border: 1px solid #f0f0f0;
+  border-radius: 1rem;
+  padding: 2.5rem;
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.value-label {
+  display: block;
+  font-size: 0.875rem;
+  color: #888888;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 1rem;
+}
+
+.value-display {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.value-number {
+  font-size: 4rem;
+  font-weight: 700;
+  color: #1a1a1a;
+  letter-spacing: -0.02em;
+}
+
+.value-unit {
+  font-size: 1.5rem;
+  color: #888888;
+}
+
+.value-status {
+  display: inline-block;
+  padding: 0.25rem 1rem;
+  border-radius: 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-top: 1rem;
+}
+
+.value-status.normal {
+  background: #e8f8ed;
+  color: #00b864;
+}
+
+.progress-card {
+  background: #f8fafb;
+  border: 1px solid #f0f0f0;
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  display: flex;
+  justify-content: space-around;
+  margin-bottom: 2rem;
+}
+
+.progress-item {
+  text-align: center;
+}
+
+.progress-label {
+  display: block;
+  font-size: 0.75rem;
+  color: #888888;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.5rem;
+}
+
+.progress-value {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.info-item {
+  background: #f8fafb;
+  border: 1px solid #f0f0f0;
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+}
+
+.info-label {
+  display: block;
+  font-size: 0.75rem;
+  color: #888888;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.5rem;
+}
+
+.info-value {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+@media (max-width: 768px) {
+  .progress-card {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

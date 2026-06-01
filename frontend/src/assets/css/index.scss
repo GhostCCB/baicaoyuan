@@ -1,0 +1,16 @@
+// Element Plus 组件样式
+@forward 'element-plus/theme-chalk/src/common/var.scss' with (
+  $colors: (
+    'primary': (
+      'base': #0051FF,
+    ),
+  )
+);
+
+// 全局样式覆盖
+.el-button--primary {
+  --el-button-bg-color: #0051FF;
+  --el-button-border-color: #0051FF;
+  --el-button-hover-bg-color: #0044DD;
+  --el-button-hover-border-color: #0044DD;
+}

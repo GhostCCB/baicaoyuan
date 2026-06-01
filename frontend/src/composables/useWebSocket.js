@@ -1,0 +1,127 @@
+import { ref, onMounted, onUnmounted } from 'vue'
+import SockJS from 'sockjs-client'
+import Stomp from 'stompjs'
+import { ElMessage } from 'element-plus'
+import { useHealthStore } from '@/stores/health'
+
+/**
+ * WebSocket连接管理
+ */
+export function useWebSocket() {
+  const stompClient = ref(null)
+  const connected = ref(false)
+  const healthStore = useHealthStore()
+  const subscriptions = ref([])
+
+  const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:8080/ws'
+
+  /**
+   * 连接WebSocket
+   */
+  function connect() {
+    if (connected.value) return
+
+    const socket = SockJS(WS_URL)
+    stompClient.value = Stomp.over(socket)
+
+    stompClient.value.connect(
+      {},
+      () => {
+        connected.value = true
+        healthStore.setWsConnected(true)
+        console.log('WebSocket connected')
+      },
+      (error) => {
+        connected.value = false
+        healthStore.setWsConnected(false)
+        console.error('WebSocket connection error:', error)
+        setTimeout(connect, 5000)
+      }
+    )
+  }
+
+  /**
+   * 断开连接
+   */
+  function disconnect() {
+    if (stompClient.value) {
+      subscriptions.value.forEach(sub => sub.unsubscribe())
+      subscriptions.value = []
+      stompClient.value.disconnect()
+      stompClient.value = null
+      connected.value = false
+      healthStore.setWsConnected(false)
+    }
+  }
+
+  /**
+   * 订阅健康数据
+   */
+  function subscribeHealthData(elderlyId, callback) {
+    if (!stompClient.value || !connected.value) {
+      ElMessage.warning('WebSocket未连接')
+      return
+    }
+
+    const sub = stompClient.value.subscribe(
+      `/topic/health/${elderlyId}`,
+      (message) => {
+        const data = JSON.parse(message.body)
+        healthStore.updateRealtimeData(elderlyId, data)
+        callback?.(data)
+      }
+    )
+    subscriptions.value.push(sub)
+    return sub
+  }
+
+  /**
+   * 订阅告警消息
+   */
+  function subscribeAlerts(callback) {
+    if (!stompClient.value || !connected.value) {
+      ElMessage.warning('WebSocket未连接')
+      return
+    }
+
+    const sub = stompClient.value.subscribe(
+      '/topic/alerts',
+      (message) => {
+        const alert = JSON.parse(message.body)
+        healthStore.addAlert(alert)
+        ElMessage.error(`告警: ${alert.message}`)
+        callback?.(alert)
+      }
+    )
+    subscriptions.value.push(sub)
+    return sub
+  }
+
+  /**
+   * 发送消息
+   */
+  function send(destination, body) {
+    if (!stompClient.value || !connected.value) {
+      ElMessage.warning('WebSocket未连接')
+      return
+    }
+    stompClient.value.send(destination, {}, JSON.stringify(body))
+  }
+
+  onMounted(() => {
+    connect()
+  })
+
+  onUnmounted(() => {
+    disconnect()
+  })
+
+  return {
+    connected,
+    connect,
+    disconnect,
+    subscribeHealthData,
+    subscribeAlerts,
+    send,
+  }
+}

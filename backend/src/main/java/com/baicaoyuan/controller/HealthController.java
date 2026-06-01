@@ -1,0 +1,57 @@
+package com.baicaoyuan.controller;
+
+import com.baicaoyuan.common.Result;
+import com.baicaoyuan.dto.HealthDataDTO;
+import com.baicaoyuan.dto.PageDTO;
+import com.baicaoyuan.service.HealthService;
+import com.baicaoyuan.vo.AlertVO;
+import com.baicaoyuan.vo.HealthDataVO;
+import jakarta.annotation.Resource;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/health")
+public class HealthController {
+
+    @Resource
+    private HealthService healthService;
+
+    @PostMapping
+    public Result<Void> saveHealthData(@RequestBody HealthDataDTO dto) {
+        healthService.saveHealthData(dto);
+        return Result.success();
+    }
+
+    @GetMapping("/{elderlyId}")
+    public Result<?> getHealthData(@PathVariable Long elderlyId, PageDTO dto) {
+        return Result.success(healthService.getHealthData(elderlyId, dto));
+    }
+
+    @GetMapping("/{elderlyId}/realtime")
+    public Result<Map<String, Object>> getRealtimeData(@PathVariable Long elderlyId) {
+        return Result.success(healthService.getRealtimeData(elderlyId));
+    }
+
+    @GetMapping("/{elderlyId}/stats")
+    public Result<Map<String, Object>> getStats(@PathVariable Long elderlyId, @RequestParam String period) {
+        return Result.success(healthService.getStats(elderlyId, period));
+    }
+
+    @GetMapping("/alerts")
+    public Result<?> getAlerts(PageDTO dto) {
+        return Result.success(healthService.getAlerts(dto));
+    }
+
+    @PutMapping("/alerts/{id}")
+    public Result<Void> handleAlert(@PathVariable Long id, @RequestBody Map<String, String> params) {
+        healthService.handleAlert(id, params.get("status"), params.get("remark"));
+        return Result.success();
+    }
+
+    @GetMapping("/dashboard")
+    public Result<Map<String, Object>> getDashboardData() {
+        return Result.success(healthService.getDashboardData());
+    }
+}
