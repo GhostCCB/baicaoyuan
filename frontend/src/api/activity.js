@@ -75,11 +75,13 @@ export function signInActivity(id, data) {
 /**
  * 获取活动参与老人列表
  * @param {number} id
+ * @param {Object} params
  */
-export function getActivityParticipants(id) {
+export function getActivityParticipants(id, params) {
   return request({
     url: `/center/activities/${id}/participants`,
     method: 'get',
+    params,
   })
 }
 

@@ -4,7 +4,9 @@ import com.baicaoyuan.common.Result;
 import com.baicaoyuan.dto.ActivityDTO;
 import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.service.ActivityService;
+import com.baicaoyuan.vo.ActivityParticipantVO;
 import com.baicaoyuan.vo.ActivityVO;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.annotation.Resource;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -49,5 +51,10 @@ public class ActivityController {
     public Result<Void> signIn(@PathVariable Long id, @RequestBody Long elderlyId) {
         activityService.signIn(id, elderlyId);
         return Result.success();
+    }
+
+    @GetMapping("/{id}/participants")
+    public Result<Page<ActivityParticipantVO>> getParticipants(@PathVariable Long id, PageDTO dto) {
+        return Result.success(activityService.getParticipants(id, dto));
     }
 }

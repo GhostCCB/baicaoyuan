@@ -11,6 +11,7 @@ import com.baicaoyuan.mapper.ElderlyMapper;
 import com.baicaoyuan.entity.Elderly;
 import com.baicaoyuan.security.CurrentUserService;
 import com.baicaoyuan.service.ActivityService;
+import com.baicaoyuan.vo.ActivityParticipantVO;
 import com.baicaoyuan.vo.ActivityVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -20,6 +21,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class ActivityServiceImpl implements ActivityService {
@@ -137,16 +143,71 @@ public class ActivityServiceImpl implements ActivityService {
     }
 
     @Override
-    public Page<ActivityVO> getParticipants(Long activityId) {
+    public Page<ActivityParticipantVO> getParticipants(Long activityId, PageDTO dto) {
         requireOwnedActivity(activityId);
-        LambdaQueryWrapper<ActivitySignIn> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(ActivitySignIn::getActivityId, activityId);
-        return null; // 需要关联查询老人信息
+        Page<ActivitySignIn> page = new Page<>(dto.getCurrent(), dto.getSize());
+        LambdaQueryWrapper<ActivitySignIn> wrapper = new LambdaQueryWrapper<ActivitySignIn>()
+                .eq(ActivitySignIn::getActivityId, activityId)
+                .ne(ActivitySignIn::getStatus, "cancelled")
+                .orderByDesc(ActivitySignIn::getSignInTime);
+        Page<ActivitySignIn> result = signInMapper.selectPage(page, wrapper);
+
+        List<ActivitySignIn> signIns = result.getRecords();
+        Map<Long, Elderly> elderlyById = loadElderlyById(signIns);
+
+        Page<ActivityParticipantVO> voPage = new Page<>(result.getCurrent(), result.getSize(), result.getTotal());
+        voPage.setRecords(signIns.stream()
+                .map(signIn -> convertToParticipantVO(signIn, elderlyById.get(signIn.getElderlyId())))
+                .toList());
+        return voPage;
+    }
+
+    private Map<Long, Elderly> loadElderlyById(List<ActivitySignIn> signIns) {
+        List<Long> elderlyIds = signIns.stream()
+                .map(ActivitySignIn::getElderlyId)
+                .filter(id -> id != null)
+                .distinct()
+                .toList();
+        if (elderlyIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        return elderlyMapper.selectBatchIds(elderlyIds).stream()
+                .collect(Collectors.toMap(Elderly::getId, Function.identity()));
     }
 
     private ActivityVO convertToVO(Activity activity) {
         ActivityVO vo = new ActivityVO();
         BeanUtils.copyProperties(activity, vo);
         return vo;
+    }
+
+    private ActivityParticipantVO convertToParticipantVO(ActivitySignIn signIn, Elderly elderly) {
+        ActivityParticipantVO vo = new ActivityParticipantVO();
+        vo.setId(signIn.getId());
+        vo.setActivityId(signIn.getActivityId());
+        vo.setElderlyId(signIn.getElderlyId());
+        vo.setStatus(signIn.getStatus());
+        vo.setStatusName(participantStatusName(signIn.getStatus()));
+        vo.setSignInTime(signIn.getSignInTime());
+        vo.setRemark(signIn.getRemark());
+        if (elderly != null) {
+            vo.setElderlyName(elderly.getName());
+            vo.setGender(elderly.getGender());
+            vo.setRoomNumber(elderly.getRoomNumber());
+            vo.setBedNumber(elderly.getBedNumber());
+            vo.setCareLevel(elderly.getCareLevel());
+            vo.setHealthStatus(elderly.getHealthStatus());
+        } else {
+            vo.setElderlyName("老人#" + signIn.getElderlyId());
+        }
+        return vo;
+    }
+
+    private String participantStatusName(String status) {
+        return switch (status == null ? "" : status) {
+            case "registered" -> "已报名";
+            case "signed" -> "已签到";
+            default -> "未知状态";
+        };
     }
 }

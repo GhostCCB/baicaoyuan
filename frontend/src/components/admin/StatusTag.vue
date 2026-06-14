@@ -21,6 +21,8 @@ const map = {
   ongoing: ['进行中', 'success'],
   finished: ['已结束', 'info'],
   cancelled: ['已取消', 'danger'],
+  registered: ['已报名', 'primary'],
+  signed: ['已签到', 'success'],
   scheduled: ['已排班', 'primary'],
   working: ['在岗', 'success'],
   off: ['已签退', 'info'],

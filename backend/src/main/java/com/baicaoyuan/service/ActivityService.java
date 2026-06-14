@@ -2,6 +2,7 @@ package com.baicaoyuan.service;
 
 import com.baicaoyuan.dto.ActivityDTO;
 import com.baicaoyuan.dto.PageDTO;
+import com.baicaoyuan.vo.ActivityParticipantVO;
 import com.baicaoyuan.vo.ActivityVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
@@ -19,5 +20,5 @@ public interface ActivityService {
 
     void signIn(Long activityId, Long elderlyId);
 
-    Page<ActivityVO> getParticipants(Long activityId);
+    Page<ActivityParticipantVO> getParticipants(Long activityId, PageDTO dto);
 }
