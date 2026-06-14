@@ -4,11 +4,13 @@ const HOME_BY_ROLE = {
   admin: '/admin/system',
   center_admin: '/admin/management',
   caregiver: '/caregiver',
+  elderly: '/elderly',
   family: '/family',
 }
 
 const PORTAL_PREFIX_BY_ROLE = {
   caregiver: '/caregiver',
+  elderly: '/elderly',
   family: '/family',
 }
 
@@ -55,7 +57,7 @@ export function resolvePostLoginTarget(redirect, role, roles = role ? [role] : [
   }
 
   const rolePrefix = PORTAL_PREFIX_BY_ROLE[role]
-  if (redirectPath.startsWith('/family') || redirectPath.startsWith('/caregiver')) {
+  if (redirectPath.startsWith('/family') || redirectPath.startsWith('/caregiver') || redirectPath.startsWith('/elderly')) {
     return rolePrefix && redirectPath.startsWith(rolePrefix) ? normalizedRedirect : home
   }
 

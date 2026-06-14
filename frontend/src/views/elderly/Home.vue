@@ -7,7 +7,7 @@
         <h1 class="tesla-title">百草园</h1>
         <p class="tesla-subtitle">让每一位长者都拥有温暖幸福的晚年</p>
         <div class="tesla-buttons">
-          <router-link to="/login" class="tesla-btn tesla-btn--primary">立即体验</router-link>
+          <router-link to="/elderly/health" class="tesla-btn tesla-btn--primary">查看今日状态</router-link>
           <a href="#features" class="tesla-btn tesla-btn--secondary">了解更多</a>
         </div>
       </div>
@@ -33,7 +33,7 @@
         <h2 class="tesla-title">精彩活动</h2>
         <p class="tesla-subtitle">太极拳、书法、棋牌，让每一天都充实快乐</p>
         <div class="tesla-buttons">
-          <router-link to="/login" class="tesla-btn tesla-btn--primary">参与活动</router-link>
+          <router-link to="/elderly/activities" class="tesla-btn tesla-btn--primary">参与活动</router-link>
           <a href="#stats" class="tesla-btn tesla-btn--secondary">查看统计</a>
         </div>
       </div>
@@ -47,7 +47,7 @@
         <p class="tesla-subtitle">随时了解老人动态，远程关怀不受距离限制</p>
         <div class="tesla-buttons">
           <router-link to="/family" class="tesla-btn tesla-btn--primary">家属入口</router-link>
-          <router-link to="/login" class="tesla-btn tesla-btn--secondary">了解更多</router-link>
+          <router-link to="/elderly/companion" class="tesla-btn tesla-btn--secondary">AI陪伴</router-link>
         </div>
       </div>
     </section>

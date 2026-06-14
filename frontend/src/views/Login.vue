@@ -135,7 +135,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { getCaptcha } from '@/api/auth'
 import { ElMessage } from 'element-plus'
-import { Setting, Monitor, User, Lock, Close, ArrowLeft } from '@element-plus/icons-vue'
+import { Setting, Monitor, User, UserFilled, Lock, Close, ArrowLeft } from '@element-plus/icons-vue'
 import { resolveLoginRole, resolvePostLoginTarget } from '@/router/postLoginRedirect'
 
 const router = useRouter()
@@ -163,6 +163,16 @@ const roles = [
     passwordPlaceholder: '请输入密码',
     icon: Monitor,
     route: '/caregiver',
+  },
+  {
+    id: 'elderly',
+    name: '老人',
+    description: '大字模式 · 语音辅助',
+    tip: '老人专属适老化入口，可由护工协助登录',
+    usernamePlaceholder: '请输入老人账号',
+    passwordPlaceholder: '请输入密码',
+    icon: UserFilled,
+    route: '/elderly',
   },
   {
     id: 'family',

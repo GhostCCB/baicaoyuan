@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS sys_user (
   email VARCHAR(100) DEFAULT NULL COMMENT '邮箱',
   gender INT DEFAULT NULL COMMENT '性别: 0-未知, 1-男, 2-女',
   avatar VARCHAR(255) DEFAULT NULL COMMENT '头像URL',
-  role VARCHAR(20) NOT NULL COMMENT '角色: admin/system_admin/center_admin/caregiver/family',
+  role VARCHAR(20) NOT NULL COMMENT '角色: admin/center_admin/caregiver/elderly/family',
   center_id BIGINT DEFAULT NULL COMMENT '养老中心ID',
   status INT NOT NULL DEFAULT 1 COMMENT '状态: 0-禁用, 1-正常',
   create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS sys_user (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统用户表';
 
 -- 删除可能存在的测试账号
-DELETE FROM sys_user WHERE username IN ('123', 'admin', 'caregiver', 'center');
+DELETE FROM sys_user WHERE username IN ('123', 'admin', 'caregiver', 'center', 'elderly');
 
 -- 验证删除结果
 SELECT '删除后的账号列表:' AS '';

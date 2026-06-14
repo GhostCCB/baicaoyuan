@@ -11,6 +11,10 @@ test('role home maps caregiver to the independent caregiver workspace', () => {
   assert.equal(getRoleHome('caregiver'), '/caregiver')
 })
 
+test('role home maps elderly to the accessibility-first elderly workspace', () => {
+  assert.equal(getRoleHome('elderly'), '/elderly')
+})
+
 test('login role falls back to the selected login card when response role is temporarily missing', () => {
   assert.equal(resolveLoginRole({}, 'caregiver'), 'caregiver')
   assert.equal(resolveLoginRole(null, 'caregiver'), 'caregiver')
@@ -23,6 +27,15 @@ test('login role prefers the backend role over the selected administrator card',
 test('caregiver login ignores family redirects and enters caregiver workspace', () => {
   assert.equal(resolvePostLoginTarget('/family', 'caregiver', ['caregiver']), '/caregiver')
   assert.equal(resolvePostLoginTarget('/family/report', 'caregiver', ['caregiver']), '/caregiver')
+})
+
+test('elderly login ignores family and caregiver redirects and enters elderly workspace', () => {
+  assert.equal(resolvePostLoginTarget('/family', 'elderly', ['elderly']), '/elderly')
+  assert.equal(resolvePostLoginTarget('/caregiver/tasks', 'elderly', ['elderly']), '/elderly')
+})
+
+test('elderly login preserves elderly redirects', () => {
+  assert.equal(resolvePostLoginTarget('/elderly/health', 'elderly', ['elderly']), '/elderly/health')
 })
 
 test('caregiver login preserves caregiver redirects', () => {

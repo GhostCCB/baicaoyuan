@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS `sys_user` (
   `email` VARCHAR(100) DEFAULT NULL COMMENT '邮箱',
   `gender` INT DEFAULT NULL COMMENT '性别: 0-未知, 1-男, 2-女',
   `avatar` VARCHAR(255) DEFAULT NULL COMMENT '头像URL',
-  `role` VARCHAR(20) NOT NULL COMMENT '角色: admin/system_admin/center_admin/caregiver/family',
+  `role` VARCHAR(20) NOT NULL COMMENT '角色: admin/center_admin/caregiver/elderly/family',
   `center_id` BIGINT DEFAULT NULL COMMENT '养老中心ID',
   `status` INT NOT NULL DEFAULT 1 COMMENT '状态: 0-禁用, 1-正常',
   `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -36,6 +36,10 @@ INSERT IGNORE INTO `sys_user` (`username`, `password`, `real_name`, `role`, `sta
 -- 插入中心管理员测试账号 (密码: center123)
 INSERT IGNORE INTO `sys_user` (`username`, `password`, `real_name`, `role`, `status`) VALUES
 ('center', '$2a$10$lvviuKoAR6Cee9yLmz03y.YbSegXtpWGC4aXU9yH0tcRK3ibEXNL2', '中心管理员李四', 'center_admin', 1);
+
+-- 插入老人测试账号 (密码: elderly123)
+INSERT IGNORE INTO `sys_user` (`username`, `password`, `real_name`, `role`, `status`) VALUES
+('elderly', '$2a$10$TjmMAmW1pfQXRinfMLlZN.7h3zpL3PB0uITt0Xr81w/jNB5rFhDXS', '王奶奶', 'elderly', 1);
 
 CREATE TABLE IF NOT EXISTS `activity_center` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -69,7 +73,7 @@ SET @demo_center_id = (
 
 UPDATE `sys_user`
 SET `center_id` = @demo_center_id
-WHERE `username` IN ('caregiver', 'center') AND `center_id` IS NULL;
+WHERE `username` IN ('caregiver', 'center', 'elderly') AND `center_id` IS NULL;
 
 CREATE TABLE IF NOT EXISTS `elderly` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,

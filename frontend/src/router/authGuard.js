@@ -2,6 +2,7 @@ const HOME_BY_ROLE = {
   admin: '/admin/system',
   center_admin: '/admin/management',
   caregiver: '/caregiver',
+  elderly: '/elderly',
   family: '/family',
 }
 

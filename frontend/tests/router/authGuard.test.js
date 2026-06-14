@@ -50,6 +50,15 @@ test('redirects authenticated users away from routes outside their role', () => 
   })
 })
 
+test('redirects elderly users back to the elderly workspace from other role areas', () => {
+  const to = createRoute('/family/profile', { roles: ['family'] })
+
+  assert.deepEqual(getRequiredRoleRedirect(to, ['elderly']), {
+    path: '/elderly',
+    query: { denied: '1' },
+  })
+})
+
 test('allows authenticated users to open routes matching their role', () => {
   const to = createRoute('/caregiver/tasks', { roles: ['caregiver'] })
 

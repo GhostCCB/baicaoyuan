@@ -284,7 +284,8 @@ VALUES
   (2, '123', '$2a$10$yuohUfvg0aPL75puTy83remexoviEjJe6J.nKzvNMEXQ5EJsp1yvi', '测试家属', 'family', 1, 1),
   (3, 'caregiver', '$2a$10$KBnlxfRY5fTFEkTqLwJLUOY8i5qVAv.5uoRWcsN4eyxETNJfaKSkm', '护工张三', 'caregiver', 1, 1),
   (4, 'center', '$2a$10$lvviuKoAR6Cee9yLmz03y.YbSegXtpWGC4aXU9yH0tcRK3ibEXNL2', '中心管理员李四', 'center_admin', 1, 1),
-  (5, 'caregiver2', '$2a$10$KBnlxfRY5fTFEkTqLwJLUOY8i5qVAv.5uoRWcsN4eyxETNJfaKSkm', '护工赵六', 'caregiver', 1, 1);
+  (5, 'caregiver2', '$2a$10$KBnlxfRY5fTFEkTqLwJLUOY8i5qVAv.5uoRWcsN4eyxETNJfaKSkm', '护工赵六', 'caregiver', 1, 1),
+  (6, 'elderly', '$2a$10$TjmMAmW1pfQXRinfMLlZN.7h3zpL3PB0uITt0Xr81w/jNB5rFhDXS', '王奶奶', 'elderly', 1, 1);
 
 INSERT INTO elderly
   (id, name, gender, birth_date, phone, room_number, bed_number, care_level, emergency_contact, emergency_phone, medical_history, allergies, health_status, center_id, caregiver_id, status)

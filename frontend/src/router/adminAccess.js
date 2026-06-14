@@ -6,6 +6,7 @@ const ADMIN_HOME_BY_ROLE = {
 const HOME_BY_ROLE = {
   ...ADMIN_HOME_BY_ROLE,
   caregiver: '/caregiver',
+  elderly: '/elderly',
   family: '/family',
 }
 

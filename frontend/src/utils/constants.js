@@ -5,6 +5,7 @@ export const ROLE = {
   ADMIN: 'admin',
   CENTER_ADMIN: 'center_admin',
   CAREGIVER: 'caregiver',
+  ELDERLY: 'elderly',
   FAMILY: 'family',
 }
 
@@ -17,6 +18,7 @@ export const ROLE_NAMES = {
   admin: '系统管理员',
   center_admin: '机构管理者',
   caregiver: '护理人员',
+  elderly: '老人',
   family: '家属',
 }
 

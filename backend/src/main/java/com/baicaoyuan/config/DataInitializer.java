@@ -32,6 +32,7 @@ public class DataInitializer implements CommandLineRunner {
         initAdminAccount();
         initCaregiverAccount(centerId);
         initCenterAdminAccount(centerId);
+        initElderlyAccount(centerId);
         initSystemConfigs();
     }
 
@@ -186,6 +187,40 @@ public class DataInitializer implements CommandLineRunner {
             }
         } catch (Exception e) {
             log.error("中心管理员账号初始化失败: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * 初始化老人测试账号
+     * 账号: elderly
+     * 密码: elderly123
+     */
+    private void initElderlyAccount(Long centerId) {
+        try {
+            User existingUser = userMapper.selectOne(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<User>()
+                    .eq(User::getUsername, "elderly")
+            );
+
+            if (existingUser == null) {
+                User elderlyUser = new User();
+                elderlyUser.setUsername("elderly");
+                elderlyUser.setPassword(passwordEncoder.encode("elderly123"));
+                elderlyUser.setRealName("王奶奶");
+                elderlyUser.setRole("elderly");
+                elderlyUser.setCenterId(centerId);
+                elderlyUser.setStatus(1);
+                userMapper.insert(elderlyUser);
+                log.info("老人测试账号创建成功: username=elderly, password=elderly123");
+            } else {
+                if (existingUser.getCenterId() == null && centerId != null) {
+                    existingUser.setCenterId(centerId);
+                    userMapper.updateById(existingUser);
+                }
+                log.info("老人账号已存在: username={}", existingUser.getUsername());
+            }
+        } catch (Exception e) {
+            log.error("老人账号初始化失败: {}", e.getMessage());
         }
     }
 

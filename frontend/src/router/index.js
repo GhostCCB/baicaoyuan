@@ -77,6 +77,20 @@ const router = createRouter({
     { path: '/center/:pathMatch(.*)*', redirect: to => normalizeAdminPath(to.path) },
     { path: '/Admin/:pathMatch(.*)*', redirect: to => normalizeAdminPath(to.path) },
 
+    // 老人专属端，先搭建适老化框架，业务接口后续逐步接入
+    {
+      path: '/elderly',
+      component: () => import('@/layouts/ElderlyLayout.vue'),
+      meta: { requiresAuth: true, roles: ['elderly'], title: '老人端' },
+      children: [
+        { path: '', component: () => import('@/views/elderly/Home.vue'), meta: { title: '老人首页' } },
+        { path: 'health', component: () => import('@/views/elderly/Health.vue'), meta: { title: '我的健康' } },
+        { path: 'activities', component: () => import('@/views/elderly/Activities.vue'), meta: { title: '活动协助' } },
+        { path: 'companion', component: () => import('@/views/elderly/Companion.vue'), meta: { title: 'AI陪伴' } },
+        { path: 'contact', component: () => import('@/views/elderly/Contact.vue'), meta: { title: '联系护工' } },
+      ],
+    },
+
     // 护工工作台 (Element Plus)
     {
       path: '/caregiver',
