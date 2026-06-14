@@ -219,6 +219,7 @@ import {
   countUnreadNotifications,
   notificationLevelType,
 } from '@/views/family/familyNotificationsViewModel'
+import { getElderlyEntryPath } from '@/layouts/portalNavigation'
 
 const route = useRoute()
 const router = useRouter()
@@ -234,6 +235,7 @@ let leaveTimer = null
 const isHomePage = computed(() => route.path === '/family')
 const unreadNotificationCount = computed(() => countUnreadNotifications(notifications.value))
 const latestNotifications = computed(() => buildNotificationPreview(notifications.value, 4))
+const elderlyEntryPath = computed(() => getElderlyEntryPath(userStore.userInfo?.role))
 
 // 计算头像文字（取名字首字母）
 const avatarText = computed(() => {
@@ -243,7 +245,7 @@ const avatarText = computed(() => {
 
 // 当前展开的下拉子项
 const currentDropdownChildren = computed(() => {
-  const item = menuItems.find(item => item.path === activeDropdown.value)
+  const item = menuItems.value.find(item => item.path === activeDropdown.value)
   return item?.children || []
 })
 
@@ -256,7 +258,7 @@ function isActive(path) {
 }
 
 // 桌面端菜单项 - 只有活动和健康有下拉
-const menuItems = [
+const menuItems = computed(() => [
   { path: '/family', label: '首页' },
   {
     path: '/family/activities',
@@ -280,8 +282,9 @@ const menuItems = [
   },
   { path: '/family/report', label: 'AI报告' },
   { path: '/family/messages', label: '联系' },
+  { path: elderlyEntryPath.value, label: '老人端' },
   { path: '/family/about', label: '关于我们' },
-]
+])
 
 // 移动端菜单项
 const mobileItems = computed(() => {
@@ -309,6 +312,7 @@ const mobileItems = computed(() => {
     },
     { path: '/family/report', label: 'AI报告' },
     { path: '/family/messages', label: '联系与留言' },
+    { path: elderlyEntryPath.value, label: '老人端' },
     { path: '/family/about', label: '关于我们' },
   ]
 
