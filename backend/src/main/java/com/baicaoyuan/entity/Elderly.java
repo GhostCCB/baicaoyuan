@@ -24,6 +24,12 @@ public class Elderly {
 
     private String address;
 
+    private String roomNumber;
+
+    private String bedNumber;
+
+    private String careLevel;
+
     private String emergencyContact;
 
     private String emergencyPhone;

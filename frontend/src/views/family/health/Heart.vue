@@ -1,5 +1,8 @@
 <template>
   <div class="health-detail">
+    <AuthPrompt v-if="!isLoggedIn" description="该功能需要登录后才能查看，请先登录您的账号" />
+
+    <template v-else>
     <section class="hero-section">
       <span class="hero-icon">❤️</span>
       <h1 class="hero-title">实时心率</h1>
@@ -9,36 +12,74 @@
       <div class="current-value">
         <span class="value-label">当前心率</span>
         <div class="value-display">
-          <span class="value-number">72</span>
+          <span class="value-number">{{ formatValue(healthStatus?.heartRate, '--') }}</span>
           <span class="value-unit">次/分</span>
         </div>
-        <span class="value-status normal">正常</span>
+        <span class="value-status normal">{{ loading ? '加载中' : formatHealthLabel(healthStatus?.healthStatus) }}</span>
       </div>
       <div class="chart-card">
-        <h3>今日心率趋势</h3>
-        <div class="chart-placeholder">
-          <span>心率趋势图表</span>
+        <h3>{{ healthStatus?.name || selectedElderly?.name || '长者' }} 今日心率趋势</h3>
+        <BaseChart v-if="healthTrend.length" :option="heartRateOption" height="240px" />
+        <div v-else class="chart-placeholder">
+          <span>{{ loading ? '正在同步健康趋势...' : '暂无心率记录' }}</span>
         </div>
       </div>
       <div class="info-grid">
         <div class="info-item">
           <span class="info-label">测量时间</span>
-          <span class="info-value">实时监测</span>
+          <span class="info-value">{{ formatRecordTime(healthStatus?.recordTime) }}</span>
         </div>
         <div class="info-item">
           <span class="info-label">正常范围</span>
           <span class="info-value">60-100 次/分</span>
         </div>
+        <div class="info-item">
+          <span class="info-label">血压</span>
+          <span class="info-value">{{ bloodPressureText }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">血氧</span>
+          <span class="info-value">{{ formatPercent(healthStatus?.bloodOxygen) }}</span>
+        </div>
       </div>
     </section>
+    </template>
   </div>
 </template>
+
+<script setup>
+import { computed } from 'vue'
+import AuthPrompt from '@/components/AuthPrompt.vue'
+import BaseChart from '@/components/chart/BaseChart.vue'
+import {
+  formatHealthLabel,
+  formatPercent,
+  formatRecordTime,
+  formatValue,
+  useFamilyHealthStatus,
+} from './useFamilyHealthStatus'
+import { buildHeartRateTrendOption } from './trendChart'
+
+const { isLoggedIn, loading, healthStatus, healthTrend, selectedElderly } = useFamilyHealthStatus()
+const heartRateOption = computed(() => buildHeartRateTrendOption(healthTrend.value))
+
+const bloodPressureText = computed(() => {
+  if (!healthStatus.value?.bloodPressureHigh || !healthStatus.value?.bloodPressureLow) {
+    return '--/-- mmHg'
+  }
+  return `${healthStatus.value.bloodPressureHigh}/${healthStatus.value.bloodPressureLow} mmHg`
+})
+</script>
 
 <style scoped>
 .health-detail {
   background: #ffffff;
   color: #1a1a1a;
   min-height: 100vh;
+}
+
+.auth-prompt-overlay {
+  background: #ffffff;
 }
 
 .hero-section {

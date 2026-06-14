@@ -2,6 +2,7 @@ package com.baicaoyuan.service;
 
 import com.baicaoyuan.dto.TaskDTO;
 import com.baicaoyuan.dto.PageDTO;
+import com.baicaoyuan.vo.FamilyMessageVO;
 import com.baicaoyuan.vo.TaskVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
@@ -24,9 +25,15 @@ public interface CaregiverService {
 
     List<Map<String, Object>> getSchedule(String startDate, String endDate);
 
-    void signIn(Double latitude, Double longitude);
+    Map<String, Object> signIn(Double latitude, Double longitude);
 
-    void signOut();
+    Map<String, Object> previewSignOut();
+
+    Map<String, Object> signOut(boolean forceEarly);
 
     List<Map<String, Object>> getAssignedElderly();
+
+    List<FamilyMessageVO> getFamilyMessages();
+
+    void replyFamilyMessage(Long messageId, String content);
 }

@@ -2,7 +2,7 @@ import request from '@/utils/request'
 
 /**
  * 用户登录
- * @param {Object} data { username, password }
+ * @param {Object} data { username, password, captcha, captchaId }
  */
 export function login(data) {
   return request({
@@ -19,7 +19,6 @@ export function getCaptcha() {
   return request({
     url: '/auth/captcha',
     method: 'get',
-    responseType: 'blob',
   })
 }
 

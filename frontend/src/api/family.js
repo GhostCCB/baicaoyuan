@@ -22,6 +22,19 @@ export function getElderlyStatus(elderlyId) {
 }
 
 /**
+ * 获取关注老人的健康趋势
+ * @param {number} elderlyId
+ * @param {string} period day/week/month
+ */
+export function getHealthTrend(elderlyId, period = 'week') {
+  return request({
+    url: `/family/elderly/${elderlyId}/health-trend`,
+    method: 'get',
+    params: { period },
+  })
+}
+
+/**
  * 获取老人活动记录
  * @param {number} elderlyId
  * @param {Object} params
@@ -31,6 +44,30 @@ export function getElderlyActivities(elderlyId, params) {
     url: `/family/elderly/${elderlyId}/activities`,
     method: 'get',
     params,
+  })
+}
+
+/**
+ * 家属代关注老人报名活动
+ * @param {number} elderlyId
+ * @param {number} activityId
+ */
+export function registerFamilyActivity(elderlyId, activityId) {
+  return request({
+    url: `/family/elderly/${elderlyId}/activities/${activityId}/register`,
+    method: 'post',
+  })
+}
+
+/**
+ * 家属取消关注老人活动报名
+ * @param {number} elderlyId
+ * @param {number} activityId
+ */
+export function cancelFamilyActivity(elderlyId, activityId) {
+  return request({
+    url: `/family/elderly/${elderlyId}/activities/${activityId}/cancel`,
+    method: 'post',
   })
 }
 
@@ -59,15 +96,26 @@ export function requestReport(elderlyId) {
 }
 
 /**
+ * 获取当前老人可联系对象
+ * @param {number} elderlyId
+ */
+export function getMessageTargets(elderlyId) {
+  return request({
+    url: `/family/elderly/${elderlyId}/message-targets`,
+    method: 'get',
+  })
+}
+
+/**
  * 发送关怀消息
  * @param {number} elderlyId
- * @param {string} message
+ * @param {{ targetType: string, content: string }} data
  */
-export function sendMessage(elderlyId, message) {
+export function sendMessage(elderlyId, data) {
   return request({
     url: `/family/elderly/${elderlyId}/message`,
     method: 'post',
-    data: { message },
+    data,
   })
 }
 

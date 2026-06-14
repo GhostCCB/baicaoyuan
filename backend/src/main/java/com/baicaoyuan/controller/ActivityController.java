@@ -1,14 +1,17 @@
 package com.baicaoyuan.controller;
 
 import com.baicaoyuan.common.Result;
+import com.baicaoyuan.dto.ActivityDTO;
 import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.service.ActivityService;
 import com.baicaoyuan.vo.ActivityVO;
 import jakarta.annotation.Resource;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/center/activities")
+@PreAuthorize("hasAuthority('center_admin')")
 public class ActivityController {
 
     @Resource

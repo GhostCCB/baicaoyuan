@@ -1,5 +1,8 @@
 <template>
   <div class="health-detail">
+    <AuthPrompt v-if="!isLoggedIn" description="该功能需要登录后才能查看，请先登录您的账号" />
+
+    <template v-else>
     <section class="hero-section">
       <span class="hero-icon">👟</span>
       <h1 class="hero-title">步数统计</h1>
@@ -7,25 +10,25 @@
     </section>
     <section class="content-section">
       <div class="current-value">
-        <span class="value-label">今日步数</span>
+        <span class="value-label">{{ healthStatus?.name || selectedElderly?.name || '长者' }} 今日步数</span>
         <div class="value-display">
-          <span class="value-number">5,832</span>
+          <span class="value-number">--</span>
           <span class="value-unit">步</span>
         </div>
-        <span class="value-status normal">目标完成 73%</span>
+        <span class="value-status normal">步数设备暂未接入</span>
       </div>
       <div class="progress-card">
         <div class="progress-item">
           <span class="progress-label">距离</span>
-          <span class="progress-value">4.2 公里</span>
+          <span class="progress-value">待同步</span>
         </div>
         <div class="progress-item">
           <span class="progress-label">消耗热量</span>
-          <span class="progress-value">186 千卡</span>
+          <span class="progress-value">待同步</span>
         </div>
         <div class="progress-item">
           <span class="progress-label">活动时长</span>
-          <span class="progress-value">58 分钟</span>
+          <span class="progress-value">待同步</span>
         </div>
       </div>
       <div class="info-grid">
@@ -35,18 +38,30 @@
         </div>
         <div class="info-item">
           <span class="info-label">数据更新</span>
-          <span class="info-value">实时同步</span>
+          <span class="info-value">{{ loading ? '加载中' : '等待设备接入' }}</span>
         </div>
       </div>
     </section>
+    </template>
   </div>
 </template>
+
+<script setup>
+import AuthPrompt from '@/components/AuthPrompt.vue'
+import { useFamilyHealthStatus } from './useFamilyHealthStatus'
+
+const { isLoggedIn, loading, healthStatus, selectedElderly } = useFamilyHealthStatus()
+</script>
 
 <style scoped>
 .health-detail {
   background: #ffffff;
   color: #1a1a1a;
   min-height: 100vh;
+}
+
+.auth-prompt-overlay {
+  background: #ffffff;
 }
 
 .hero-section {

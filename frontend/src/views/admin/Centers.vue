@@ -1,18 +1,18 @@
 <template>
-  <div>
-    <h1 class="text-2xl font-bold mb-6">活动中心管理</h1>
-    <div class="bg-white rounded-lg p-6">
-      <el-table :data="[]" empty-text="暂无数据">
-        <el-table-column prop="name" label="中心名称" />
-        <el-table-column prop="address" label="地址" />
-        <el-table-column prop="contact" label="联系电话" />
-        <el-table-column label="操作">
-          <template #default>
-            <el-button size="small">编辑</el-button>
-            <el-button size="small" type="danger">删除</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
+  <div class="admin-page">
+    <PageHeader eyebrow="Tenant Administration" title="养老机构管理" description="维护平台内的养老机构租户。停用机构后，其机构管理者与护理人员将无法继续执行机构业务。">
+      <template #actions><el-button type="primary" @click="openForm()">新增机构</el-button></template>
+    </PageHeader>
+    <section class="admin-panel">
+      <div class="admin-toolbar"><el-input v-model="filters.keyword" clearable placeholder="搜索机构名称" @keyup.enter="search" /><el-select v-model="filters.status" clearable placeholder="机构状态"><el-option label="运行中" value="active" /><el-option label="已停用" value="disabled" /></el-select><el-button type="primary" @click="search">查询</el-button><el-button @click="reset">重置</el-button></div>
+      <el-table v-loading="loading" :data="records" empty-text="暂无养老机构"><el-table-column prop="name" label="机构名称" min-width="150" /><el-table-column prop="address" label="地址" min-width="220" show-overflow-tooltip /><el-table-column prop="contact" label="负责人" /><el-table-column prop="phone" label="联系电话" min-width="130" /><el-table-column prop="status" label="状态" width="100"><template #default="{row}"><StatusTag :status="row.status" /></template></el-table-column><el-table-column label="操作" width="150"><template #default="{row}"><el-button link type="primary" @click="openForm(row)">编辑</el-button><el-button link :type="row.status==='active'?'danger':'success'" @click="toggle(row)">{{row.status==='active'?'停用':'启用'}}</el-button></template></el-table-column></el-table>
+      <div class="table-footer"><el-pagination v-model:current-page="page.current" v-model:page-size="page.size" :total="page.total" layout="total, prev, pager, next" @current-change="load" /></div>
+    </section>
+    <el-dialog v-model="visible" :title="form.id?'编辑养老机构':'新增养老机构'" width="620px"><el-form ref="formRef" :model="form" :rules="rules" label-width="90px"><el-form-item label="机构名称" prop="name"><el-input v-model="form.name" /></el-form-item><el-form-item label="机构地址" prop="address"><el-input v-model="form.address" /></el-form-item><el-row :gutter="16"><el-col :span="12"><el-form-item label="负责人"><el-input v-model="form.contact" /></el-form-item></el-col><el-col :span="12"><el-form-item label="联系电话"><el-input v-model="form.phone" /></el-form-item></el-col></el-row><el-form-item label="机构说明"><el-input v-model="form.description" type="textarea" :rows="4" /></el-form-item></el-form><template #footer><el-button @click="visible=false">取消</el-button><el-button type="primary" @click="save">保存机构</el-button></template></el-dialog>
   </div>
 </template>
+<script setup>
+import { onMounted, reactive, ref } from 'vue';import { ElMessage,ElMessageBox } from 'element-plus';import PageHeader from '@/components/admin/PageHeader.vue';import StatusTag from '@/components/admin/StatusTag.vue';import { createCenter,getCenterList,toggleCenterStatus,updateCenter } from '@/api/center'
+const records=ref([]),loading=ref(false),visible=ref(false),formRef=ref();const filters=reactive({keyword:'',status:''}),page=reactive({current:1,size:10,total:0});const blank=()=>({id:null,name:'',address:'',contact:'',phone:'',description:''}),form=reactive(blank()),rules={name:[{required:true,message:'请输入机构名称',trigger:'blur'}],address:[{required:true,message:'请输入机构地址',trigger:'blur'}]}
+async function load(){loading.value=true;try{const r=await getCenterList({...filters,current:page.current,size:page.size});records.value=r.data?.records||[];page.total=r.data?.total||0}finally{loading.value=false}} function search(){page.current=1;load()}function reset(){filters.keyword='';filters.status='';search()}function openForm(row){Object.assign(form,blank(),row||{});visible.value=true}async function save(){await formRef.value?.validate();form.id?await updateCenter(form.id,{...form}):await createCenter({...form});ElMessage.success('机构信息已保存');visible.value=false;load()}async function toggle(row){const status=row.status==='active'?'disabled':'active';await ElMessageBox.confirm(`确认${status==='active'?'启用':'停用'}“${row.name}”吗？`,'机构状态',{type:'warning'});await toggleCenterStatus(row.id,status);ElMessage.success('机构状态已更新');load()}onMounted(load)
+</script>

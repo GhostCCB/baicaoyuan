@@ -1,5 +1,8 @@
 <template>
   <div class="health-detail">
+    <AuthPrompt v-if="!isLoggedIn" description="该功能需要登录后才能查看，请先登录您的账号" />
+
+    <template v-else>
     <section class="hero-section">
       <span class="hero-icon">🌡️</span>
       <h1 class="hero-title">体温监测</h1>
@@ -9,38 +12,64 @@
       <div class="current-value">
         <span class="value-label">当前体温</span>
         <div class="value-display">
-          <span class="value-number">36.4</span>
+          <span class="value-number">{{ formatValue(healthStatus?.temperature, '--') }}</span>
           <span class="value-unit">°C</span>
         </div>
-        <span class="value-status normal">正常</span>
+        <span class="value-status normal">{{ loading ? '加载中' : temperatureStatus }}</span>
       </div>
       <div class="info-grid">
         <div class="info-item">
           <span class="info-label">测量时间</span>
-          <span class="info-value">今日 08:00</span>
+          <span class="info-value">{{ formatRecordTime(healthStatus?.recordTime) }}</span>
         </div>
         <div class="info-item">
           <span class="info-label">正常范围</span>
           <span class="info-value">36.1-37.2 °C</span>
         </div>
         <div class="info-item">
-          <span class="info-label">测量方式</span>
-          <span class="info-value">智能体温贴</span>
+          <span class="info-label">长者</span>
+          <span class="info-value">{{ healthStatus?.name || selectedElderly?.name || '暂无' }}</span>
         </div>
         <div class="info-item">
-          <span class="info-label">刷新频率</span>
-          <span class="info-value">每5分钟</span>
+          <span class="info-label">血氧</span>
+          <span class="info-value">{{ formatPercent(healthStatus?.bloodOxygen) }}</span>
         </div>
       </div>
     </section>
+    </template>
   </div>
 </template>
+
+<script setup>
+import { computed } from 'vue'
+import AuthPrompt from '@/components/AuthPrompt.vue'
+import {
+  formatPercent,
+  formatRecordTime,
+  formatValue,
+  useFamilyHealthStatus,
+} from './useFamilyHealthStatus'
+
+const { isLoggedIn, loading, healthStatus, selectedElderly } = useFamilyHealthStatus()
+
+const temperatureStatus = computed(() => {
+  const value = healthStatus.value?.temperature
+  if (value === null || value === undefined) {
+    return '暂无记录'
+  }
+  return value >= 36.1 && value <= 37.2 ? '正常' : '需关注'
+})
+</script>
 
 <style scoped>
 .health-detail {
   background: #ffffff;
   color: #1a1a1a;
   min-height: 100vh;
+}
+
+.auth-prompt-overlay {
+  background: #ffffff;
 }
 
 .hero-section {

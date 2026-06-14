@@ -7,6 +7,7 @@ import com.baicaoyuan.service.HealthService;
 import com.baicaoyuan.vo.AlertVO;
 import com.baicaoyuan.vo.HealthDataVO;
 import jakarta.annotation.Resource;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -40,17 +41,20 @@ public class HealthController {
     }
 
     @GetMapping("/alerts")
+    @PreAuthorize("hasAuthority('center_admin')")
     public Result<?> getAlerts(PageDTO dto) {
         return Result.success(healthService.getAlerts(dto));
     }
 
     @PutMapping("/alerts/{id}")
+    @PreAuthorize("hasAuthority('center_admin')")
     public Result<Void> handleAlert(@PathVariable Long id, @RequestBody Map<String, String> params) {
         healthService.handleAlert(id, params.get("status"), params.get("remark"));
         return Result.success();
     }
 
     @GetMapping("/dashboard")
+    @PreAuthorize("hasAuthority('center_admin')")
     public Result<Map<String, Object>> getDashboardData() {
         return Result.success(healthService.getDashboardData());
     }

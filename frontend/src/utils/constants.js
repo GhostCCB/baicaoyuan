@@ -1,28 +1,23 @@
 /**
  * 权限标识常量
  */
-export const PERMISSION = {
-  // 系统管理员
-  ADMIN: 'ROLE_ADMIN',
-  // 中心管理员
-  CENTER_ADMIN: 'ROLE_CENTER_ADMIN',
-  // 护工
-  CAREGIVER: 'ROLE_CAREGIVER',
-  // 家属
-  FAMILY: 'ROLE_FAMILY',
-  // 老人
-  ELDERLY: 'ROLE_ELDERLY',
+export const ROLE = {
+  ADMIN: 'admin',
+  CENTER_ADMIN: 'center_admin',
+  CAREGIVER: 'caregiver',
+  FAMILY: 'family',
 }
+
+export const PERMISSION = ROLE
 
 /**
  * 用户角色映射
  */
 export const ROLE_NAMES = {
-  ROLE_ADMIN: '系统管理员',
-  ROLE_CENTER_ADMIN: '中心管理员',
-  ROLE_CAREGIVER: '护工',
-  ROLE_FAMILY: '家属',
-  ROLE_ELDERLY: '老人',
+  admin: '系统管理员',
+  center_admin: '机构管理者',
+  caregiver: '护理人员',
+  family: '家属',
 }
 
 /**

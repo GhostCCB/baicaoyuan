@@ -21,7 +21,19 @@ public class CaregiverSchedule {
 
     private LocalDateTime signInTime;
 
+    private String signInStatus;
+
+    private Integer lateMinutes;
+
+    private Double signInLatitude;
+
+    private Double signInLongitude;
+
     private LocalDateTime signOutTime;
+
+    private String signOutStatus;
+
+    private Integer earlyLeaveMinutes;
 
     private String status;
 

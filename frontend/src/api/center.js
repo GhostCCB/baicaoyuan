@@ -59,6 +59,14 @@ export function deleteCenter(id) {
   })
 }
 
+export function toggleCenterStatus(id, status) {
+  return request({
+    url: `/system/centers/${id}/status`,
+    method: 'put',
+    params: { status },
+  })
+}
+
 /**
  * 获取活动中心统计数据
  * @param {number} id

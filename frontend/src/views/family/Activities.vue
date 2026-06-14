@@ -8,24 +8,77 @@
 
     <!-- Activities Grid -->
     <section class="activities-section">
+      <div v-if="!isLoggedIn" class="login-hint">
+        <h2>登录后可查看父母可参与的活动</h2>
+        <p>家属账号登录后，可以选择已绑定老人并代为报名养老院活动。</p>
+        <router-link class="login-link" :to="{ path: '/login', query: { redirect: '/family/activities' } }">
+          点击登录
+        </router-link>
+      </div>
+
+      <div v-else class="elderly-selector">
+        <span>选择老人</span>
+        <button
+          v-for="elderly in elderlyList"
+          :key="elderly.id"
+          class="elderly-chip"
+          :class="{ active: elderly.id === selectedElderlyId }"
+          @click="selectElderly(elderly.id)"
+        >
+          {{ elderly.name }} · {{ elderly.relation }}
+        </button>
+      </div>
+
       <div class="activities-grid">
-        <div class="activity-card" v-for="activity in activities" :key="activity.id">
+        <div class="activity-card" v-for="activity in displayActivities" :key="activity.id">
           <div class="activity-image">
-            <span>{{ activity.imagePlaceholder }}</span>
+            <span>{{ activity.location || activity.imagePlaceholder || '活动空间' }}</span>
           </div>
           <div class="activity-content">
             <h3 class="activity-title">{{ activity.title }}</h3>
             <p class="activity-desc">{{ activity.description }}</p>
-            <span class="activity-date">{{ activity.date }}</span>
+            <span class="activity-date">{{ activity.date || formatActivityTime(activity.startTime) }}</span>
+            <div v-if="isLoggedIn" class="activity-actions">
+              <el-tag :type="activityParticipationType(activity.participationStatus)">
+                {{ activity.participationStatusName || '未报名' }}
+              </el-tag>
+              <el-button
+                :type="activityActionType(activity)"
+                :plain="canCancelActivity(activity)"
+                size="small"
+                :disabled="isActivityActionDisabled(activity)"
+                @click="handleActivityAction(activity)"
+              >
+                {{ activityActionLabel(activity) }}
+              </el-button>
+            </div>
           </div>
         </div>
       </div>
+      <el-empty v-if="isLoggedIn && !loading && displayActivities.length === 0" description="暂无可报名活动" />
     </section>
   </div>
 </template>
 
 <script setup>
-const activities = [
+import { computed, onMounted, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  cancelFamilyActivity,
+  getElderlyActivities,
+  getMyElderly,
+  registerFamilyActivity,
+} from '@/api/family'
+import {
+  activityActionLabel,
+  activityActionType,
+  activityParticipationType,
+  canCancelActivity,
+  formatActivityTime,
+  isActivityActionDisabled,
+} from './familyActivitiesViewModel'
+
+const staticActivities = [
   {
     id: 1,
     title: '晨间太极班',
@@ -69,6 +122,96 @@ const activities = [
     imagePlaceholder: '棋牌活动'
   }
 ]
+
+const isLoggedIn = computed(() => !!localStorage.getItem('token'))
+const loading = ref(false)
+const elderlyList = ref([])
+const selectedElderlyId = ref(null)
+const familyActivities = ref([])
+const displayActivities = computed(() => isLoggedIn.value ? familyActivities.value : staticActivities)
+
+onMounted(() => {
+  if (isLoggedIn.value) {
+    loadElderly()
+  }
+})
+
+async function loadElderly() {
+  loading.value = true
+  try {
+    const res = await getMyElderly()
+    elderlyList.value = Array.isArray(res.data) ? res.data : []
+    selectedElderlyId.value = elderlyList.value[0]?.id ?? null
+    if (selectedElderlyId.value) {
+      await loadActivities()
+    }
+  } catch (error) {
+    ElMessage.error(error.message || '活动数据加载失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function loadActivities() {
+  if (!selectedElderlyId.value) {
+    familyActivities.value = []
+    return
+  }
+  const res = await getElderlyActivities(selectedElderlyId.value)
+  familyActivities.value = Array.isArray(res.data) ? res.data : []
+}
+
+function selectElderly(elderlyId) {
+  if (elderlyId === selectedElderlyId.value) {
+    return
+  }
+  selectedElderlyId.value = elderlyId
+  loadActivities()
+}
+
+async function registerActivity(activity) {
+  if (!selectedElderlyId.value) {
+    ElMessage.warning('请先选择老人')
+    return
+  }
+  await registerFamilyActivity(selectedElderlyId.value, activity.id)
+  ElMessage.success('活动报名成功')
+  loadActivities()
+}
+
+async function cancelActivity(activity) {
+  if (!selectedElderlyId.value) {
+    ElMessage.warning('请先选择老人')
+    return
+  }
+
+  try {
+    await ElMessageBox.confirm(
+      `确认取消「${activity.title}」的报名吗？取消后仍可在有余量时重新报名。`,
+      '取消报名确认',
+      {
+        confirmButtonText: '确认取消',
+        cancelButtonText: '再想想',
+        type: 'warning',
+      },
+    )
+    await cancelFamilyActivity(selectedElderlyId.value, activity.id)
+    ElMessage.success('已取消报名')
+    loadActivities()
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.message || '取消报名失败')
+    }
+  }
+}
+
+function handleActivityAction(activity) {
+  if (canCancelActivity(activity)) {
+    cancelActivity(activity)
+    return
+  }
+  registerActivity(activity)
+}
 </script>
 
 <style scoped>
@@ -110,6 +253,63 @@ const activities = [
   padding: 6rem 2rem;
   max-width: 1400px;
   margin: 0 auto;
+}
+
+.login-hint {
+  max-width: 720px;
+  margin: 0 auto 3rem;
+  padding: 2rem;
+  border: 1px solid #f0f0f0;
+  border-radius: 1rem;
+  background: #fbfcfb;
+  text-align: center;
+}
+
+.login-hint h2 {
+  margin-bottom: 0.75rem;
+  font-size: 1.5rem;
+}
+
+.login-hint p {
+  margin-bottom: 1.25rem;
+  color: #666666;
+}
+
+.login-link {
+  display: inline-flex;
+  padding: 0.75rem 1.5rem;
+  border-radius: 999px;
+  color: #ffffff;
+  background: #1f7a4d;
+  text-decoration: none;
+}
+
+.elderly-selector {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 2rem;
+}
+
+.elderly-selector span {
+  color: #666666;
+  font-size: 0.875rem;
+}
+
+.elderly-chip {
+  padding: 0.6rem 1rem;
+  border: 1px solid #e4ebe6;
+  border-radius: 999px;
+  color: #2f3d36;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.elderly-chip.active {
+  border-color: #1f7a4d;
+  color: #ffffff;
+  background: #1f7a4d;
 }
 
 .activities-grid {
@@ -171,6 +371,14 @@ const activities = [
   text-transform: uppercase;
   letter-spacing: 0.1em;
   font-weight: 500;
+}
+
+.activity-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.25rem;
 }
 
 @media (max-width: 768px) {

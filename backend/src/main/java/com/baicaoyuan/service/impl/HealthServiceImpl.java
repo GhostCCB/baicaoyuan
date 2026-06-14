@@ -4,8 +4,12 @@ import com.baicaoyuan.dto.HealthDataDTO;
 import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.entity.HealthAlert;
 import com.baicaoyuan.entity.HealthLog;
+import com.baicaoyuan.entity.Elderly;
+import com.baicaoyuan.exception.CustomerException;
+import com.baicaoyuan.mapper.ElderlyMapper;
 import com.baicaoyuan.mapper.HealthAlertMapper;
 import com.baicaoyuan.mapper.HealthLogMapper;
+import com.baicaoyuan.security.CurrentUserService;
 import com.baicaoyuan.service.HealthService;
 import com.baicaoyuan.vo.AlertVO;
 import com.baicaoyuan.vo.HealthDataVO;
@@ -13,10 +17,12 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.annotation.Resource;
 import org.springframework.data.redis.core.RedisTemplate;
+import java.time.Duration;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -27,6 +33,12 @@ public class HealthServiceImpl implements HealthService {
 
     @Resource
     private HealthAlertMapper healthAlertMapper;
+
+    @Resource
+    private ElderlyMapper elderlyMapper;
+
+    @Resource
+    private CurrentUserService currentUserService;
 
     @Resource
     private RedisTemplate<String, Object> redisTemplate;
@@ -56,7 +68,7 @@ public class HealthServiceImpl implements HealthService {
         data.put("bloodOxygen", dto.getBloodOxygen());
         data.put("updateTime", LocalDateTime.now().toString());
         redisTemplate.opsForHash().putAll(key, data);
-        redisTemplate.expire(key, 3600);
+        redisTemplate.expire(key, Duration.ofSeconds(3600));
 
         // 检查告警
         checkAlerts(dto);
@@ -115,10 +127,21 @@ public class HealthServiceImpl implements HealthService {
 
     @Override
     public Page<AlertVO> getAlerts(PageDTO dto) {
+        Long centerId = currentUserService.requireCenterId();
+        List<Long> elderlyIds = elderlyMapper.selectList(
+                new LambdaQueryWrapper<Elderly>()
+                        .select(Elderly::getId)
+                        .eq(Elderly::getCenterId, centerId)
+        ).stream().map(Elderly::getId).toList();
+
         Page<HealthAlert> page = new Page<>(dto.getCurrent(), dto.getSize());
         LambdaQueryWrapper<HealthAlert> wrapper = new LambdaQueryWrapper<>();
+        if (elderlyIds.isEmpty()) {
+            return new Page<>(dto.getCurrent(), dto.getSize(), 0);
+        }
+        wrapper.in(HealthAlert::getElderlyId, elderlyIds);
 
-        if (dto.getStatus() != null) {
+        if (dto.getStatus() != null && !dto.getStatus().isBlank()) {
             wrapper.eq(HealthAlert::getStatus, dto.getStatus());
         }
 
@@ -133,22 +156,37 @@ public class HealthServiceImpl implements HealthService {
 
     @Override
     public void handleAlert(Long id, String status, String remark) {
+        Long centerId = currentUserService.requireCenterId();
         HealthAlert alert = healthAlertMapper.selectById(id);
-        if (alert != null) {
-            alert.setStatus(status);
-            alert.setHandleRemark(remark);
-            alert.setHandleTime(LocalDateTime.now());
-            healthAlertMapper.updateById(alert);
+        if (alert == null || elderlyMapper.selectCount(
+                new LambdaQueryWrapper<Elderly>()
+                        .eq(Elderly::getId, alert.getElderlyId())
+                        .eq(Elderly::getCenterId, centerId)
+        ) == 0) {
+            throw new CustomerException("资源不存在或无权访问");
         }
+        alert.setStatus(status);
+        alert.setHandleRemark(remark);
+        alert.setHandlerId(currentUserService.getCurrentUserId());
+        alert.setHandleTime(LocalDateTime.now());
+        healthAlertMapper.updateById(alert);
     }
 
     @Override
     public Map<String, Object> getDashboardData() {
+        Long centerId = currentUserService.requireCenterId();
+        List<Long> elderlyIds = elderlyMapper.selectList(
+                new LambdaQueryWrapper<Elderly>()
+                        .select(Elderly::getId)
+                        .eq(Elderly::getCenterId, centerId)
+        ).stream().map(Elderly::getId).toList();
+
         Map<String, Object> data = new HashMap<>();
-        // 获取实时数据统计
-        data.put("totalElderly", healthLogMapper.selectCount(null));
-        data.put("alerts", healthAlertMapper.selectCount(
-                new LambdaQueryWrapper<HealthAlert>().eq(HealthAlert::getStatus, "pending")
+        data.put("totalElderly", elderlyIds.size());
+        data.put("alerts", elderlyIds.isEmpty() ? 0 : healthAlertMapper.selectCount(
+                new LambdaQueryWrapper<HealthAlert>()
+                        .in(HealthAlert::getElderlyId, elderlyIds)
+                        .eq(HealthAlert::getStatus, "pending")
         ));
         return data;
     }

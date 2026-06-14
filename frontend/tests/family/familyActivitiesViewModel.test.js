@@ -1,0 +1,39 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+import {
+  activityActionLabel,
+  activityParticipationType,
+  canCancelActivity,
+  formatActivityTime,
+  isActivityRegistered,
+} from '../../src/views/family/familyActivitiesViewModel.js'
+
+test('formatActivityTime formats activity start time for cards', () => {
+  assert.equal(formatActivityTime('2026-06-10T09:00:00'), '2026-06-10 09:00')
+})
+
+test('activityParticipationType maps family participation status', () => {
+  assert.equal(activityParticipationType('registered'), 'success')
+  assert.equal(activityParticipationType('signed'), 'primary')
+  assert.equal(activityParticipationType('not_registered'), 'info')
+})
+
+test('isActivityRegistered returns true for registered or signed activities', () => {
+  assert.equal(isActivityRegistered({ participationStatus: 'registered' }), true)
+  assert.equal(isActivityRegistered({ participationStatus: 'signed' }), true)
+  assert.equal(isActivityRegistered({ participationStatus: 'not_registered' }), false)
+})
+
+test('canCancelActivity only allows cancelling registered activities', () => {
+  assert.equal(canCancelActivity({ participationStatus: 'registered' }), true)
+  assert.equal(canCancelActivity({ participationStatus: 'signed' }), false)
+  assert.equal(canCancelActivity({ participationStatus: 'cancelled' }), false)
+})
+
+test('activityActionLabel guides register, cancel and signed states', () => {
+  assert.equal(activityActionLabel({ participationStatus: 'not_registered' }), '为父母报名')
+  assert.equal(activityActionLabel({ participationStatus: 'cancelled' }), '重新报名')
+  assert.equal(activityActionLabel({ participationStatus: 'registered' }), '取消报名')
+  assert.equal(activityActionLabel({ participationStatus: 'signed' }), '已签到')
+})

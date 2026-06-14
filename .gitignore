@@ -12,9 +12,19 @@ target/
 dist/
 build/
 
+# 个人文档与本地协作配置
+*.md
+.claude/
+.superpowers/
+
 # 环境变量（包含密钥）
 .env
 .env.local
+
+# 临时图片素材
+/*.png
+/*.jpg
+/*.jpeg
 
 # 日志
 *.log

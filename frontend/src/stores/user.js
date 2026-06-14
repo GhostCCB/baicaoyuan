@@ -10,12 +10,12 @@ export const useUserStore = defineStore('user', () => {
   /**
    * 登录
    */
-  async function login(username, password) {
-    const res = await apiLogin({ username, password })
+  async function login(username, password, captcha, captchaId) {
+    const res = await apiLogin({ username, password, captcha, captchaId })
     token.value = res.data.token
     localStorage.setItem('token', res.data.token)
     userInfo.value = res.data.userInfo
-    roles.value = res.data.roles || []
+    roles.value = res.data.roles || (res.data.userInfo?.role ? [res.data.userInfo.role] : [])
     return res
   }
 
@@ -41,10 +41,12 @@ export const useUserStore = defineStore('user', () => {
     try {
       const res = await getCurrentUser()
       userInfo.value = res.data
-      roles.value = res.data.roles || []
+      roles.value = res.data.roles || (res.data.role ? [res.data.role] : [])
       return res.data
     } catch {
       token.value = ''
+      userInfo.value = null
+      roles.value = []
       localStorage.removeItem('token')
       return null
     }
@@ -69,8 +71,9 @@ export const useUserStore = defineStore('user', () => {
    */
   function init() {
     if (token.value) {
-      fetchUserInfo()
+      return fetchUserInfo()
     }
+    return Promise.resolve(null)
   }
 
   return {

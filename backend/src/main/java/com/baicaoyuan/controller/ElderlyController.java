@@ -1,14 +1,17 @@
 package com.baicaoyuan.controller;
 
 import com.baicaoyuan.common.Result;
+import com.baicaoyuan.dto.ElderlyDTO;
 import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.service.ElderlyService;
 import com.baicaoyuan.vo.ElderlyVO;
 import jakarta.annotation.Resource;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/center/elderly")
+@PreAuthorize("hasAuthority('center_admin')")
 public class ElderlyController {
 
     @Resource

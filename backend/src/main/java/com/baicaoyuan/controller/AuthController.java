@@ -5,6 +5,7 @@ import com.baicaoyuan.dto.LoginDTO;
 import com.baicaoyuan.dto.PasswordDTO;
 import com.baicaoyuan.dto.RegisterDTO;
 import com.baicaoyuan.service.AuthService;
+import com.baicaoyuan.vo.CaptchaVO;
 import com.baicaoyuan.vo.LoginVO;
 import com.baicaoyuan.vo.UserVO;
 import jakarta.annotation.Resource;
@@ -47,7 +48,7 @@ public class AuthController {
     }
 
     @GetMapping("/captcha")
-    public Result<String> getCaptcha() {
+    public Result<CaptchaVO> getCaptcha() {
         return Result.success(authService.generateCaptcha());
     }
 }

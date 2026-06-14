@@ -15,6 +15,8 @@ public class CaregiverTask {
 
     private Long elderlyId;
 
+    private Long activityId;
+
     private String taskType;
 
     private String title;

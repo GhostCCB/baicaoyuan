@@ -5,10 +5,12 @@ import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.service.UserService;
 import com.baicaoyuan.vo.UserVO;
 import jakarta.annotation.Resource;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/system/users")
+@PreAuthorize("hasAuthority('admin')")
 public class UserController {
 
     @Resource

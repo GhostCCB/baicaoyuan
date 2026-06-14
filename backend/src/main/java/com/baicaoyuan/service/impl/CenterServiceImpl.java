@@ -3,8 +3,13 @@ package com.baicaoyuan.service.impl;
 import com.baicaoyuan.dto.CenterDTO;
 import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.entity.ActivityCenter;
+import com.baicaoyuan.entity.Elderly;
+import com.baicaoyuan.entity.User;
 import com.baicaoyuan.exception.CustomerException;
 import com.baicaoyuan.mapper.ActivityCenterMapper;
+import com.baicaoyuan.mapper.ElderlyMapper;
+import com.baicaoyuan.mapper.UserMapper;
+import com.baicaoyuan.security.RoleConstants;
 import com.baicaoyuan.service.CenterService;
 import com.baicaoyuan.vo.CenterVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -22,6 +27,12 @@ public class CenterServiceImpl implements CenterService {
     @Resource
     private ActivityCenterMapper centerMapper;
 
+    @Resource
+    private ElderlyMapper elderlyMapper;
+
+    @Resource
+    private UserMapper userMapper;
+
     @Override
     public Page<CenterVO> getPageList(PageDTO dto) {
         Page<ActivityCenter> page = new Page<>(dto.getCurrent(), dto.getSize());
@@ -31,7 +42,7 @@ public class CenterServiceImpl implements CenterService {
             wrapper.like(ActivityCenter::getName, dto.getKeyword());
         }
 
-        if (dto.getStatus() != null) {
+        if (dto.getStatus() != null && !dto.getStatus().isBlank()) {
             wrapper.eq(ActivityCenter::getStatus, dto.getStatus());
         }
 
@@ -73,7 +84,25 @@ public class CenterServiceImpl implements CenterService {
 
     @Override
     public void delete(Long id) {
-        centerMapper.deleteById(id);
+        ActivityCenter center = centerMapper.selectById(id);
+        if (center == null) {
+            throw new CustomerException("养老机构不存在");
+        }
+        center.setStatus("disabled");
+        centerMapper.updateById(center);
+    }
+
+    @Override
+    public void toggleStatus(Long id, String status) {
+        ActivityCenter center = centerMapper.selectById(id);
+        if (center == null) {
+            throw new CustomerException("养老机构不存在");
+        }
+        if (!"active".equals(status) && !"disabled".equals(status)) {
+            throw new CustomerException("不支持的机构状态");
+        }
+        center.setStatus(status);
+        centerMapper.updateById(center);
     }
 
     @Override
@@ -84,9 +113,15 @@ public class CenterServiceImpl implements CenterService {
         }
 
         Map<String, Object> stats = new HashMap<>();
-        stats.put("elderlyCount", center.getElderlyCount());
-        stats.put("caregiverCount", center.getCaregiverCount());
-        // 可以添加更多统计信息
+        stats.put("elderlyCount", elderlyMapper.selectCount(
+                new LambdaQueryWrapper<Elderly>().eq(Elderly::getCenterId, id).eq(Elderly::getStatus, 1)
+        ));
+        stats.put("caregiverCount", userMapper.selectCount(
+                new LambdaQueryWrapper<User>()
+                        .eq(User::getCenterId, id)
+                        .eq(User::getRole, RoleConstants.CAREGIVER)
+                        .eq(User::getStatus, 1)
+        ));
         return stats;
     }
 

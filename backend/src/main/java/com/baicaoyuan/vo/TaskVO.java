@@ -16,6 +16,16 @@ public class TaskVO {
 
     private String elderlyName;
 
+    private Long activityId;
+
+    private String activityTitle;
+
+    private String activityLocation;
+
+    private LocalDateTime activityStartTime;
+
+    private LocalDateTime activityEndTime;
+
     private String taskType;
 
     private String taskTypeName;

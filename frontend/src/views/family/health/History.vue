@@ -1,5 +1,8 @@
 <template>
   <div class="health-detail">
+    <AuthPrompt v-if="!isLoggedIn" description="该功能需要登录后才能查看，请先登录您的账号" />
+
+    <template v-else>
     <section class="hero-section">
       <span class="hero-icon">📊</span>
       <h1 class="hero-title">健康趋势</h1>
@@ -7,42 +10,90 @@
     </section>
     <section class="content-section">
       <div class="chart-card">
-        <h3>近30天健康数据汇总</h3>
-        <div class="chart-placeholder">
-          <span>健康趋势图表</span>
+        <h3>{{ healthStatus?.name || selectedElderly?.name || '长者' }} 最新健康数据汇总</h3>
+        <BaseChart v-if="healthTrend.length" :option="heartRateOption" height="300px" />
+        <div v-else class="chart-placeholder">
+          <span>{{ loading ? '正在同步健康数据...' : '暂无连续健康记录' }}</span>
         </div>
       </div>
       <div class="summary-grid">
         <div class="summary-item">
           <span class="summary-icon">❤️</span>
-          <span class="summary-label">平均心率</span>
-          <span class="summary-value">72 次/分</span>
+          <span class="summary-label">最新心率</span>
+          <span class="summary-value">{{ formatValue(healthStatus?.heartRate, '--') }} 次/分</span>
         </div>
         <div class="summary-item">
           <span class="summary-icon">🌡️</span>
-          <span class="summary-label">平均体温</span>
-          <span class="summary-value">36.5 °C</span>
+          <span class="summary-label">最新体温</span>
+          <span class="summary-value">{{ formatValue(healthStatus?.temperature, '--') }} °C</span>
         </div>
         <div class="summary-item">
           <span class="summary-icon">👟</span>
-          <span class="summary-label">日均步数</span>
-          <span class="summary-value">6,500 步</span>
+          <span class="summary-label">血压</span>
+          <span class="summary-value">{{ bloodPressureText }}</span>
         </div>
         <div class="summary-item">
           <span class="summary-icon">💤</span>
-          <span class="summary-label">平均睡眠</span>
-          <span class="summary-value">7.2 小时</span>
+          <span class="summary-label">记录时间</span>
+          <span class="summary-value">{{ formatRecordTime(healthStatus?.recordTime) }}</span>
+        </div>
+      </div>
+      <div class="trend-table-card" v-if="trendRows.length">
+        <h3>近 7 天记录</h3>
+        <div class="trend-row trend-row--head">
+          <span>时间</span>
+          <span>心率</span>
+          <span>体温</span>
+          <span>血压</span>
+          <span>血氧</span>
+          <span>状态</span>
+        </div>
+        <div class="trend-row" v-for="row in trendRows" :key="row.time">
+          <span>{{ row.time }}</span>
+          <span>{{ row.heartRate }}</span>
+          <span>{{ row.temperature }}</span>
+          <span>{{ row.bloodPressure }}</span>
+          <span>{{ row.bloodOxygen }}</span>
+          <span>{{ row.status }}</span>
         </div>
       </div>
     </section>
+    </template>
   </div>
 </template>
+
+<script setup>
+import { computed } from 'vue'
+import AuthPrompt from '@/components/AuthPrompt.vue'
+import BaseChart from '@/components/chart/BaseChart.vue'
+import {
+  formatRecordTime,
+  formatValue,
+  useFamilyHealthStatus,
+} from './useFamilyHealthStatus'
+import { buildHealthTrendRows, buildHeartRateTrendOption } from './trendChart'
+
+const { isLoggedIn, loading, healthStatus, healthTrend, selectedElderly } = useFamilyHealthStatus()
+const heartRateOption = computed(() => buildHeartRateTrendOption(healthTrend.value))
+const trendRows = computed(() => buildHealthTrendRows(healthTrend.value))
+
+const bloodPressureText = computed(() => {
+  if (!healthStatus.value?.bloodPressureHigh || !healthStatus.value?.bloodPressureLow) {
+    return '--/--'
+  }
+  return `${healthStatus.value.bloodPressureHigh}/${healthStatus.value.bloodPressureLow}`
+})
+</script>
 
 <style scoped>
 .health-detail {
   background: #ffffff;
   color: #1a1a1a;
   min-height: 100vh;
+}
+
+.auth-prompt-overlay {
+  background: #ffffff;
 }
 
 .hero-section {
@@ -109,6 +160,38 @@
 .chart-placeholder span {
   font-size: 0.875rem;
   color: #aaaaaa;
+}
+
+.trend-table-card {
+  background: #ffffff;
+  border: 1px solid #f0f0f0;
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  margin-top: 2rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.trend-table-card h3 {
+  margin-bottom: 1rem;
+  font-size: 1.125rem;
+  color: #1a1a1a;
+}
+
+.trend-row {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(5, 1fr);
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid #f2f2f2;
+  color: #444444;
+  font-size: 0.9rem;
+}
+
+.trend-row--head {
+  color: #888888;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .summary-grid {

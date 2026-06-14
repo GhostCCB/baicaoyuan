@@ -75,8 +75,17 @@ public class JwtUtil {
         try {
             Date expiration = getClaimsFromToken(token).getExpiration();
             return expiration.before(new Date());
-        } catch {
+        } catch (Exception e) {
             return true;
+        }
+    }
+
+    public long getRemainingMillis(String token) {
+        try {
+            Date expiresAt = getClaimsFromToken(token).getExpiration();
+            return Math.max(0L, expiresAt.getTime() - System.currentTimeMillis());
+        } catch (Exception e) {
+            return 0L;
         }
     }
 

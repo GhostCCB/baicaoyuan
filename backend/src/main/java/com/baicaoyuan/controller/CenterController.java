@@ -6,12 +6,14 @@ import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.service.CenterService;
 import com.baicaoyuan.vo.CenterVO;
 import jakarta.annotation.Resource;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
 @RestController
 @RequestMapping("/system/centers")
+@PreAuthorize("hasAuthority('admin')")
 public class CenterController {
 
     @Resource
@@ -42,6 +44,12 @@ public class CenterController {
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         centerService.delete(id);
+        return Result.success();
+    }
+
+    @PutMapping("/{id}/status")
+    public Result<Void> toggleStatus(@PathVariable Long id, @RequestParam String status) {
+        centerService.toggleStatus(id, status);
         return Result.success();
     }
 

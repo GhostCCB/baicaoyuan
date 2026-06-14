@@ -1,18 +1,18 @@
 <template>
-  <div>
-    <h1 class="text-2xl font-bold mb-6">用户管理</h1>
-    <div class="bg-white rounded-lg p-6">
-      <el-table :data="[]" empty-text="暂无数据">
-        <el-table-column prop="username" label="用户名" />
-        <el-table-column prop="role" label="角色" />
-        <el-table-column prop="phone" label="手机号" />
-        <el-table-column label="操作">
-          <template #default>
-            <el-button size="small" type="primary">编辑</el-button>
-            <el-button size="small" type="danger">禁用</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
+  <div class="admin-page">
+    <PageHeader eyebrow="Identity & Access" title="账号权限" description="管理平台账号、角色和所属机构。机构管理者与护理人员必须绑定启用中的养老机构。">
+      <template #actions><el-button type="primary" @click="openForm()">新增账号</el-button></template>
+    </PageHeader>
+    <section class="admin-panel">
+      <div class="admin-toolbar"><el-input v-model="filters.keyword" clearable placeholder="搜索姓名或账号" @keyup.enter="search" /><el-select v-model="filters.status" clearable placeholder="账号状态"><el-option label="正常" value="1" /><el-option label="停用" value="0" /></el-select><el-button type="primary" @click="search">查询</el-button><el-button @click="reset">重置</el-button></div>
+      <el-table v-loading="loading" :data="records" empty-text="暂无账号"><el-table-column prop="username" label="账号" /><el-table-column prop="realName" label="姓名" /><el-table-column prop="role" label="角色"><template #default="{row}">{{roleName(row.role)}}</template></el-table-column><el-table-column prop="centerId" label="机构 ID" /><el-table-column prop="status" label="状态" width="90"><template #default="{row}"><StatusTag :status="row.status" /></template></el-table-column><el-table-column label="操作" width="220"><template #default="{row}"><el-button link type="primary" @click="openForm(row)">编辑</el-button><el-button link type="primary" @click="resetPassword(row)">重置密码</el-button><el-button v-if="row.id!==userStore.userInfo?.id" link :type="row.status===1?'danger':'success'" @click="toggle(row)">{{row.status===1?'停用':'启用'}}</el-button><el-tag v-else size="small">当前账号</el-tag></template></el-table-column></el-table>
+      <div class="table-footer"><el-pagination v-model:current-page="page.current" :total="page.total" layout="total, prev, pager, next" @current-change="load" /></div>
+    </section>
+    <el-dialog v-model="visible" :title="form.id?'编辑平台账号':'新增平台账号'" width="600px"><el-form ref="formRef" :model="form" :rules="rules" label-width="90px"><el-form-item label="登录账号" prop="username"><el-input v-model="form.username" :disabled="!!form.id" /></el-form-item><el-form-item label="真实姓名" prop="realName"><el-input v-model="form.realName" /></el-form-item><el-row :gutter="16"><el-col :span="12"><el-form-item label="角色" prop="role"><el-select v-model="form.role" style="width:100%"><el-option v-for="item in roleOptions" :key="item.value" :label="item.label" :value="item.value" /></el-select></el-form-item></el-col><el-col :span="12"><el-form-item label="所属机构"><el-select v-model="form.centerId" clearable style="width:100%" :disabled="!needsCenter"><el-option v-for="item in centers" :key="item.id" :label="item.name" :value="item.id" /></el-select></el-form-item></el-col></el-row><el-form-item label="联系电话"><el-input v-model="form.phone" /></el-form-item><el-form-item label="邮箱"><el-input v-model="form.email" /></el-form-item></el-form><template #footer><el-button @click="visible=false">取消</el-button><el-button type="primary" @click="save">保存账号</el-button></template></el-dialog>
   </div>
 </template>
+<script setup>
+import { computed,onMounted,reactive,ref } from 'vue';import { ElMessage,ElMessageBox } from 'element-plus';import PageHeader from '@/components/admin/PageHeader.vue';import StatusTag from '@/components/admin/StatusTag.vue';import { getCenterList } from '@/api/center';import { createUser,getUserList,resetPassword as apiResetPassword,toggleUserStatus,updateUser } from '@/api/system';import { useUserStore } from '@/stores/user';import { ROLE_NAMES } from '@/utils/constants'
+const userStore=useUserStore(),records=ref([]),centers=ref([]),loading=ref(false),visible=ref(false),formRef=ref();const filters=reactive({keyword:'',status:''}),page=reactive({current:1,size:10,total:0}),roleOptions=[{label:'系统管理员',value:'admin'},{label:'机构管理者',value:'center_admin'},{label:'护理人员',value:'caregiver'},{label:'家属',value:'family'}];const blank=()=>({id:null,username:'',realName:'',role:'family',centerId:null,phone:'',email:'',status:1}),form=reactive(blank()),rules={username:[{required:true,message:'请输入账号',trigger:'blur'}],realName:[{required:true,message:'请输入姓名',trigger:'blur'}],role:[{required:true,message:'请选择角色',trigger:'change'}]},needsCenter=computed(()=>['center_admin','caregiver'].includes(form.role))
+async function load(){loading.value=true;try{const r=await getUserList({...filters,current:page.current,size:page.size});records.value=r.data?.records||[];page.total=r.data?.total||0}finally{loading.value=false}}async function loadCenters(){const r=await getCenterList({current:1,size:100,status:'active'});centers.value=r.data?.records||[]}function search(){page.current=1;load()}function reset(){filters.keyword='';filters.status='';search()}function openForm(row){Object.assign(form,blank(),row||{});visible.value=true}async function save(){await formRef.value?.validate();if(needsCenter.value&&!form.centerId)return ElMessage.warning('该角色必须选择所属机构');if(!needsCenter.value)form.centerId=null;form.id?await updateUser(form.id,{...form}):await createUser({...form});ElMessage.success('账号已保存，新账号默认密码为 123456');visible.value=false;load()}async function toggle(row){await ElMessageBox.confirm(`确认${row.status===1?'停用':'启用'}该账号吗？`,'账号状态',{type:'warning'});await toggleUserStatus(row.id,row.status===1?0:1);ElMessage.success('账号状态已更新');load()}async function resetPassword(row){await ElMessageBox.confirm(`确认重置“${row.username}”的密码为 123456 吗？`,'重置密码',{type:'warning'});await apiResetPassword(row.id);ElMessage.success('密码已重置')}function roleName(v){return ROLE_NAMES[v]||v}onMounted(()=>Promise.all([load(),loadCenters()]))
+</script>

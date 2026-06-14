@@ -8,11 +8,18 @@ import com.baicaoyuan.exception.CustomerException;
 import com.baicaoyuan.mapper.UserMapper;
 import com.baicaoyuan.security.CustomUserDetailsService;
 import com.baicaoyuan.security.JwtUtil;
+import com.baicaoyuan.security.RoleConstants;
+import com.baicaoyuan.security.TokenBlacklistService;
 import com.baicaoyuan.service.AuthService;
+import com.baicaoyuan.vo.CaptchaVO;
 import com.baicaoyuan.vo.LoginVO;
 import com.baicaoyuan.vo.UserVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.wf.captcha.SpecCaptcha;
+import com.wf.captcha.base.Captcha;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.annotation.Resource;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -20,11 +27,15 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 @Service
 public class AuthServiceImpl implements AuthService {
+
+    private final Map<String, String> localCaptchaStore = new ConcurrentHashMap<>();
 
     @Resource
     private AuthenticationManager authenticationManager;
@@ -44,8 +55,18 @@ public class AuthServiceImpl implements AuthService {
     @Resource
     private RedisTemplate<String, String> redisTemplate;
 
+    @Resource
+    private TokenBlacklistService tokenBlacklistService;
+
+    @Resource
+    private HttpServletRequest request;
+
     @Override
     public LoginVO login(LoginDTO dto) {
+        if (!validateCaptcha(dto.getCaptchaId(), dto.getCaptcha())) {
+            throw new CustomerException("验证码错误或已过期");
+        }
+
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(dto.getUsername(), dto.getPassword())
@@ -78,7 +99,14 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void logout() {
-        // 可选：将token加入黑名单
+        String authorization = request.getHeader("Authorization");
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            return;
+        }
+
+        String token = authorization.substring(7);
+        long ttlMillis = jwtUtil.getRemainingMillis(token);
+        tokenBlacklistService.blacklist(token, ttlMillis);
     }
 
     @Override
@@ -122,24 +150,74 @@ public class AuthServiceImpl implements AuthService {
         user.setPhone(dto.getPhone());
         user.setEmail(dto.getEmail());
         user.setGender(dto.getGender());
-        user.setRole(dto.getRole() != null ? dto.getRole() : "ROLE_ELDERLY");
+        user.setRole(RoleConstants.FAMILY);
         user.setStatus(1);
 
         userMapper.insert(user);
     }
 
     @Override
-    public String generateCaptcha() {
+    public CaptchaVO generateCaptcha() {
         String captchaId = UUID.randomUUID().toString();
-        // 实际实现需要生成图形验证码并存储到Redis
-        // 这里返回ID，实际验证码通过/CaptchaController生成
-        return captchaId;
+        SpecCaptcha captcha = new SpecCaptcha(130, 48, 5);
+        captcha.setFont(new java.awt.Font("Verdana", java.awt.Font.PLAIN, 32));
+        captcha.setCharType(Captcha.TYPE_DEFAULT);
+
+        String code = captcha.text().toLowerCase();
+        cacheCaptcha(captchaId, code);
+
+        CaptchaVO vo = new CaptchaVO();
+        vo.setCaptchaId(captchaId);
+        vo.setImageBase64(captcha.toBase64());
+        return vo;
     }
 
     @Override
     public boolean validateCaptcha(String captchaId, String captchaCode) {
-        // 实际实现需要从Redis获取并验证
-        return true;
+        if (captchaId == null || captchaId.isBlank() || captchaCode == null || captchaCode.isBlank()) {
+            return false;
+        }
+
+        String cached = getCachedCaptcha(captchaId);
+        if (cached != null && cached.equalsIgnoreCase(captchaCode)) {
+            removeCaptcha(captchaId);
+            return true;
+        }
+        return false;
+    }
+
+    private void cacheCaptcha(String captchaId, String code) {
+        localCaptchaStore.put(captchaId, code);
+        try {
+            redisTemplate.opsForValue().set(captchaKey(captchaId), code, 300, TimeUnit.SECONDS);
+        } catch (RedisConnectionFailureException ignored) {
+            // Demo mode can keep captcha validation available inside the current JVM.
+        }
+    }
+
+    private String getCachedCaptcha(String captchaId) {
+        try {
+            String redisCaptcha = redisTemplate.opsForValue().get(captchaKey(captchaId));
+            if (redisCaptcha != null) {
+                return redisCaptcha;
+            }
+        } catch (RedisConnectionFailureException ignored) {
+            // Fall back to the in-memory store when Redis is unavailable.
+        }
+        return localCaptchaStore.get(captchaId);
+    }
+
+    private void removeCaptcha(String captchaId) {
+        localCaptchaStore.remove(captchaId);
+        try {
+            redisTemplate.delete(captchaKey(captchaId));
+        } catch (RedisConnectionFailureException ignored) {
+            // The local fallback is already cleared.
+        }
+    }
+
+    private String captchaKey(String captchaId) {
+        return "captcha:" + captchaId;
     }
 
     private UserVO convertToUserVO(User user) {

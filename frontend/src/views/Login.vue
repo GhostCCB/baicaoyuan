@@ -77,6 +77,35 @@
               />
             </el-form-item>
 
+            <el-form-item prop="captcha">
+              <div class="captcha-row">
+                <el-input
+                  v-model="form.captcha"
+                  placeholder="请输入验证码"
+                  size="large"
+                  maxlength="5"
+                  class="captcha-row__input"
+                />
+
+                <button
+                  type="button"
+                  class="captcha-row__preview"
+                  :disabled="captchaLoading"
+                  @click="refreshCaptcha"
+                >
+                  <img
+                    v-if="captchaImage"
+                    :src="captchaImage"
+                    alt="验证码"
+                    class="captcha-row__image"
+                  >
+                  <span v-else class="captcha-row__placeholder">
+                    {{ captchaLoading ? '加载中' : '点击获取' }}
+                  </span>
+                </button>
+              </div>
+            </el-form-item>
+
             <el-form-item>
               <el-button
                 type="primary"
@@ -102,12 +131,15 @@
 
 <script setup>
 import { reactive, ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { getCaptcha } from '@/api/auth'
 import { ElMessage } from 'element-plus'
 import { Setting, Monitor, User, Lock, Close, ArrowLeft } from '@element-plus/icons-vue'
+import { resolveLoginRole, resolvePostLoginTarget } from '@/router/postLoginRedirect'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 
 // 角色定义
@@ -146,16 +178,21 @@ const roles = [
 
 const selectedRole = ref(null)
 const loading = ref(false)
+const captchaLoading = ref(false)
+const captchaImage = ref('')
 const formRef = ref(null)
 
 const form = reactive({
   username: '',
   password: '',
+  captcha: '',
+  captchaId: '',
 })
 
 const rules = {
   username: [{ required: true, message: '请输入账号', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
+  captcha: [{ required: true, message: '请输入验证码', trigger: 'blur' }],
 }
 
 const currentRole = computed(() => roles.find(r => r.id === selectedRole.value))
@@ -164,10 +201,13 @@ function selectRole(role) {
   selectedRole.value = role.id
   form.username = ''
   form.password = ''
+  form.captcha = ''
+  refreshCaptcha()
 }
 
 function closeModal() {
   selectedRole.value = null
+  captchaImage.value = ''
 }
 
 function goHome() {
@@ -175,39 +215,86 @@ function goHome() {
 }
 
 async function handleLogin() {
-  if (!formRef.value) return
+  if (!formRef.value) {
+    console.error('表单引用不存在')
+    ElMessage.error('表单初始化失败，请刷新页面')
+    return
+  }
 
   try {
     await formRef.value.validate()
-  } catch {
+  } catch (e) {
+    console.log('表单验证失败')
     return
   }
 
   loading.value = true
+  console.log('开始登录:', form.username)
 
   try {
-    const res = await userStore.login(form.username, form.password)
-    const userInfo = res.data?.userInfo || {}
-    const roleType = userInfo.role_type || userInfo.roleType || selectedRole.value
+    const res = await userStore.login(form.username, form.password, form.captcha, form.captchaId)
+    console.log('登录响应:', res)
+    console.log('用户信息:', userStore.userInfo)
+    console.log('用户角色:', userStore.userInfo?.role)
 
-    let redirectPath = currentRole.value?.route || '/family'
+    const selectedLoginRole = selectedRole.value
+    const loginUserInfo = res.data?.userInfo || userStore.userInfo
+    const loginRole = resolveLoginRole(loginUserInfo, selectedLoginRole)
+    const loginRoles = Array.isArray(res.data?.roles)
+      ? res.data.roles
+      : (Array.isArray(userStore.roles) ? userStore.roles : (loginRole ? [loginRole] : []))
+    const targetPath = resolvePostLoginTarget(route.query.redirect, loginRole, loginRoles)
 
-    // 管理员角色根据 role_type 细分路由
-    if (selectedRole.value === 'admin') {
-      if (roleType === 'center_admin') {
-        redirectPath = '/center'
-      } else {
-        redirectPath = '/admin'
-      }
-    }
+    // 使用不同类型的弹窗提示成功
+    ElMessage({
+      message: '登录成功！正在跳转...',
+      type: 'success',
+      duration: 2000,
+      grouping: true,
+    })
 
-    ElMessage.success('登录成功')
-    router.push(redirectPath)
+    // 关闭登录弹窗
+    closeModal()
+
+    console.log('准备跳转，角色:', loginRole, '目标:', targetPath)
+    await router.replace(targetPath)
   } catch (error) {
     console.error('登录失败:', error)
-    ElMessage.error(error.response?.data?.message || '登录失败，请检查账号密码')
+    // 提取错误信息
+    let errorMsg = '登录失败，请检查账号密码'
+    if (error.response?.data?.msg) {
+      errorMsg = error.response.data.msg
+    } else if (error.response?.data?.message) {
+      errorMsg = error.response.data.message
+    } else if (error.message) {
+      errorMsg = error.message
+    }
+
+    // 使用弹窗组件显示错误
+    ElMessage.error({
+      message: errorMsg,
+      duration: 3000,
+      showClose: true,
+    })
+    refreshCaptcha()
   } finally {
     loading.value = false
+  }
+}
+
+async function refreshCaptcha() {
+  captchaLoading.value = true
+  try {
+    const res = await getCaptcha()
+    form.captcha = ''
+    form.captchaId = res.data.captchaId
+    captchaImage.value = res.data.imageBase64
+  } catch (error) {
+    captchaImage.value = ''
+    form.captchaId = ''
+    ElMessage.error(error.message || '验证码加载失败')
+  } finally {
+    captchaLoading.value = false
   }
 }
 </script>
@@ -480,6 +567,57 @@ async function handleLogin() {
   color: #888888;
 }
 
+.captcha-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 118px;
+  gap: 12px;
+  width: 100%;
+}
+
+.captcha-row__input {
+  min-width: 0;
+}
+
+.captcha-row__preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0;
+  border: 1px solid #e8ecef;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #ffffff 0%, #f7fbf8 100%);
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.captcha-row__preview:hover {
+  border-color: #00b864;
+  box-shadow: 0 8px 18px rgba(0, 184, 100, 0.12);
+  transform: translateY(-1px);
+}
+
+.captcha-row__preview:disabled {
+  cursor: wait;
+  transform: none;
+  box-shadow: none;
+}
+
+.captcha-row__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.captcha-row__placeholder {
+  color: #7d8b86;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
 .login-btn {
   width: 100%;
   height: 48px;
@@ -589,6 +727,10 @@ async function handleLogin() {
 
   .login-modal {
     padding: 32px 24px;
+  }
+
+  .captcha-row {
+    grid-template-columns: 1fr;
   }
 }
 </style>

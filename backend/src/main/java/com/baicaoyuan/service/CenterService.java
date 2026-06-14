@@ -19,5 +19,7 @@ public interface CenterService {
 
     void delete(Long id);
 
+    void toggleStatus(Long id, String status);
+
     Map<String, Object> getStats(Long id);
 }

@@ -1,16 +1,48 @@
 <template>
   <div class="family-health">
-    <!-- Hero Section -->
     <section class="hero-section">
+      <p class="eyebrow">Health Overview</p>
       <h1 class="hero-title">健康监测</h1>
-      <p class="hero-subtitle">实时守护父母的健康状况</p>
+      <p class="hero-subtitle">
+        {{ isLoggedIn ? '查看已绑定长者的最新健康数据、趋势和预警提醒。' : '登录家属账号后，可查看父母的实时健康状态与阶段趋势。' }}
+      </p>
+      <router-link v-if="!isLoggedIn" class="login-link" :to="{ path: '/login', query: { redirect: '/family/health' } }">
+        点击登录
+      </router-link>
     </section>
 
-    <!-- Health Data Cards -->
-    <section class="health-section">
+    <section class="health-section" v-loading="loading">
+      <template v-if="isLoggedIn">
+        <div class="overview-top">
+          <div>
+            <span class="section-label">已绑定老人</span>
+            <h2>{{ selectedElderly?.name || '请选择老人' }}</h2>
+            <p>{{ selectedElderly ? `${selectedElderly.relation} · ${healthStatusText(selectedElderly.healthStatus)}` : '当前账号暂无绑定老人' }}</p>
+          </div>
+          <div v-if="elderlyList.length" class="elderly-selector">
+            <button
+              v-for="elderly in elderlyList"
+              :key="elderly.id"
+              type="button"
+              class="elderly-chip"
+              :class="{ active: elderly.id === selectedElderlyId }"
+              @click="selectElderly(elderly.id)"
+            >
+              {{ elderly.name }}
+            </button>
+          </div>
+        </div>
+
+        <el-empty v-if="!elderlyList.length && !loading" description="当前账号还没有绑定老人" />
+      </template>
+
       <div class="health-grid">
-        <div class="health-card" v-for="item in healthData" :key="item.id">
-          <div class="health-icon">{{ item.icon }}</div>
+        <router-link
+          v-for="item in healthCards"
+          :key="item.id"
+          class="health-card"
+          :to="isLoggedIn ? healthDetailRoute(item.detailPath, selectedElderlyId) : '/family/health'"
+        >
           <div class="health-info">
             <span class="health-label">{{ item.label }}</span>
             <span class="health-value">{{ item.value }}</span>
@@ -19,293 +51,459 @@
           <div class="health-status" :class="item.status">
             {{ item.statusText }}
           </div>
-        </div>
+        </router-link>
       </div>
 
-      <!-- Chart Placeholder -->
-      <div class="chart-container">
-        <h3 class="chart-title">近7天健康趋势</h3>
-        <div class="chart-placeholder">
-          <span>健康数据趋势图表</span>
-        </div>
-      </div>
-
-      <!-- Alert Section -->
-      <div class="alert-section" v-if="alerts.length > 0">
-        <h3 class="alert-title">健康提醒</h3>
-        <div class="alert-list">
-          <div class="alert-item" v-for="alert in alerts" :key="alert.id" :class="alert.type">
-            <span class="alert-icon">{{ alert.icon }}</span>
-            <div class="alert-content">
-              <span class="alert-message">{{ alert.message }}</span>
-              <span class="alert-time">{{ alert.time }}</span>
+      <div class="insight-grid">
+        <section class="chart-container">
+          <div class="panel-heading">
+            <div>
+              <span class="section-label">近7天趋势</span>
+              <h3>{{ selectedElderly?.name || '健康数据' }}心率趋势</h3>
             </div>
+            <span>{{ latestRecordSummary(healthStatus?.recordTime) }}</span>
           </div>
-        </div>
+          <BaseChart v-if="isLoggedIn && healthTrend.length" :option="heartRateOption" height="260px" />
+          <div v-else class="chart-placeholder">
+            <span>{{ isLoggedIn ? '暂无健康趋势记录' : '登录后展示真实趋势图表' }}</span>
+          </div>
+        </section>
+
+        <section class="alert-section">
+          <div class="panel-heading">
+            <div>
+              <span class="section-label">健康提醒</span>
+              <h3>待关注事项</h3>
+            </div>
+            <el-tag v-if="isLoggedIn" round type="warning">{{ selectedNotifications.length }} 条</el-tag>
+          </div>
+
+          <div v-if="isLoggedIn && selectedNotifications.length" class="alert-list">
+            <article
+              v-for="alert in selectedNotifications"
+              :key="alert.id"
+              class="alert-item"
+              :class="{ unread: !alert.read }"
+            >
+              <div class="alert-content">
+                <div class="alert-title-row">
+                  <strong>{{ alert.title }}</strong>
+                  <el-tag size="small" :type="notificationLevelType(alert.level)">{{ alert.read ? '已读' : '未读' }}</el-tag>
+                </div>
+                <p>{{ alert.message }}</p>
+                <span>{{ notificationTimeText(alert.createTime) }}</span>
+              </div>
+              <el-button v-if="!alert.read" link type="primary" @click.prevent="readNotification(alert)">标记已读</el-button>
+            </article>
+          </div>
+          <div v-else class="empty-hint">
+            {{ isLoggedIn ? '当前老人暂无健康提醒' : '登录后可查看异常提醒和处理状态' }}
+          </div>
+        </section>
       </div>
     </section>
   </div>
 </template>
 
 <script setup>
-const healthData = [
-  {
-    id: 1,
-    icon: '❤️',
-    label: '心率',
-    value: '72',
-    unit: '次/分',
-    status: 'normal',
-    statusText: '正常'
-  },
-  {
-    id: 2,
-    icon: '🩸',
-    label: '血压',
-    value: '128/82',
-    unit: 'mmHg',
-    status: 'normal',
-    statusText: '正常'
-  },
-  {
-    id: 3,
-    icon: '💤',
-    label: '睡眠',
-    value: '7.5',
-    unit: '小时',
-    status: 'normal',
-    statusText: '良好'
-  },
-  {
-    id: 4,
-    icon: '🌡️',
-    label: '体温',
-    value: '36.4',
-    unit: '°C',
-    status: 'normal',
-    statusText: '正常'
-  }
-]
+import { computed, onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import BaseChart from '@/components/chart/BaseChart.vue'
+import { useUserStore } from '@/stores/user'
+import {
+  getElderlyStatus,
+  getHealthTrend,
+  getMyElderly,
+  getNotifications,
+  markNotificationRead,
+} from '@/api/family'
+import { notificationLevelType, notificationTimeText } from './familyNotificationsViewModel'
+import { buildHeartRateTrendOption } from './health/trendChart'
+import {
+  buildHealthMetricCards,
+  filterNotificationsByElderly,
+  healthDetailRoute,
+  healthStatusText,
+  latestRecordSummary,
+} from './familyHealthOverviewViewModel'
 
-const alerts = [
-  {
-    id: 1,
-    icon: '✅',
-    type: 'success',
-    message: '今日运动目标已完成',
-    time: '10:30'
-  },
-  {
-    id: 2,
-    icon: '💊',
-    type: 'info',
-    message: '提醒：按时服用降压药',
-    time: '08:00'
+const userStore = useUserStore()
+const isLoggedIn = computed(() => !!localStorage.getItem('token') || !!userStore.token)
+const loading = ref(false)
+const elderlyList = ref([])
+const selectedElderlyId = ref(null)
+const healthStatus = ref(null)
+const healthTrend = ref([])
+const notifications = ref([])
+
+const selectedElderly = computed(() =>
+  elderlyList.value.find(item => item.id === selectedElderlyId.value) || null,
+)
+const healthCards = computed(() => buildHealthMetricCards(isLoggedIn.value ? healthStatus.value || {} : sampleHealthStatus))
+const heartRateOption = computed(() => buildHeartRateTrendOption(healthTrend.value))
+const selectedNotifications = computed(() =>
+  filterNotificationsByElderly(notifications.value, selectedElderlyId.value).slice(0, 4),
+)
+
+const sampleHealthStatus = {
+  heartRate: 72,
+  temperature: 36.4,
+  bloodPressureHigh: 128,
+  bloodPressureLow: 82,
+  bloodOxygen: 98,
+}
+
+onMounted(() => {
+  if (isLoggedIn.value) {
+    loadInitialData()
   }
-]
+})
+
+async function loadInitialData() {
+  loading.value = true
+  try {
+    const [elderlyRes, notificationRes] = await Promise.all([
+      getMyElderly(),
+      getNotifications(),
+    ])
+    elderlyList.value = Array.isArray(elderlyRes.data) ? elderlyRes.data : []
+    notifications.value = Array.isArray(notificationRes.data) ? notificationRes.data : []
+    selectedElderlyId.value = elderlyList.value[0]?.id ?? null
+    if (selectedElderlyId.value) {
+      await loadSelectedHealth()
+    }
+  } catch (error) {
+    ElMessage.error(error.message || '健康总览加载失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function loadSelectedHealth() {
+  if (!selectedElderlyId.value) {
+    healthStatus.value = null
+    healthTrend.value = []
+    return
+  }
+  const [statusRes, trendRes] = await Promise.all([
+    getElderlyStatus(selectedElderlyId.value),
+    getHealthTrend(selectedElderlyId.value, 'week'),
+  ])
+  healthStatus.value = statusRes.data || null
+  healthTrend.value = Array.isArray(trendRes.data) ? trendRes.data : []
+}
+
+async function selectElderly(elderlyId) {
+  if (elderlyId === selectedElderlyId.value) {
+    return
+  }
+  selectedElderlyId.value = elderlyId
+  loading.value = true
+  try {
+    await loadSelectedHealth()
+  } catch (error) {
+    ElMessage.error(error.message || '健康数据加载失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function readNotification(alert) {
+  try {
+    await markNotificationRead(alert.id)
+    alert.read = true
+    ElMessage.success('已标记为已读')
+  } catch (error) {
+    ElMessage.error(error.message || '通知状态更新失败')
+  }
+}
 </script>
 
 <style scoped>
 .family-health {
-  background: #ffffff;
-  color: #1a1a1a;
   min-height: 100vh;
+  color: #1a1a1a;
+  background: #ffffff;
 }
 
-/* Hero Section */
 .hero-section {
-  height: 60vh;
-  min-height: 400px;
+  min-height: 420px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafb 100%);
+  padding: 6rem 2rem 4rem;
   text-align: center;
-  padding: 2rem;
+  background: linear-gradient(180deg, #ffffff 0%, #f7faf8 100%);
+}
+
+.eyebrow,
+.section-label {
+  margin: 0;
+  color: #7a7a7a;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .hero-title {
-  font-size: clamp(2.5rem, 6vw, 4rem);
-  font-weight: 700;
+  margin: 0.75rem 0 1rem;
   color: #1a1a1a;
-  letter-spacing: -0.02em;
-  margin-bottom: 1rem;
+  font-size: clamp(2.8rem, 6vw, 4.4rem);
+  font-weight: 760;
+  letter-spacing: -0.04em;
 }
 
 .hero-subtitle {
-  font-size: clamp(1rem, 2vw, 1.25rem);
-  color: #666666;
-  font-weight: 400;
+  max-width: 680px;
+  margin: 0;
+  color: #5f6672;
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  line-height: 1.8;
 }
 
-/* Health Section */
+.login-link {
+  display: inline-flex;
+  margin-top: 1.8rem;
+  padding: 0.8rem 1.6rem;
+  border-radius: 999px;
+  color: #ffffff;
+  background: #171a20;
+  font-weight: 650;
+  text-decoration: none;
+}
+
 .health-section {
-  padding: 4rem 2rem;
-  max-width: 1200px;
+  width: min(1180px, calc(100% - 48px));
   margin: 0 auto;
+  padding: 4rem 0 6rem;
+}
+
+.overview-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 2rem;
+}
+
+.overview-top h2 {
+  margin: 0.45rem 0;
+  color: #171a20;
+  font-size: clamp(2rem, 4vw, 3rem);
+  letter-spacing: -0.03em;
+}
+
+.overview-top p {
+  margin: 0;
+  color: #6b7280;
+}
+
+.elderly-selector {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.elderly-chip {
+  padding: 0.65rem 1rem;
+  border: 1px solid #e1e8e4;
+  border-radius: 999px;
+  color: #43514c;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.elderly-chip.active {
+  border-color: #171a20;
+  color: #ffffff;
+  background: #171a20;
 }
 
 .health-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1.5rem;
-  margin-bottom: 3rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
 }
 
 .health-card {
-  background: #ffffff;
-  border: 1px solid #f0f0f0;
-  border-radius: 0.75rem;
-  padding: 1.5rem;
+  min-height: 150px;
   display: flex;
-  align-items: center;
-  gap: 1rem;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.35rem;
+  border: 1px solid #edf1ee;
+  border-radius: 1.1rem;
+  color: inherit;
+  background: #ffffff;
+  text-decoration: none;
+  box-shadow: 0 14px 36px rgba(23, 26, 32, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .health-card:hover {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-}
-
-.health-icon {
-  font-size: 2.5rem;
-}
-
-.health-info {
-  flex: 1;
+  transform: translateY(-2px);
+  box-shadow: 0 20px 42px rgba(23, 26, 32, 0.1);
 }
 
 .health-label {
   display: block;
-  font-size: 0.75rem;
-  color: #888888;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.4rem;
+  color: #7b8580;
+  font-size: 13px;
 }
 
 .health-value {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: #1a1a1a;
-  letter-spacing: -0.02em;
+  color: #171a20;
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  font-weight: 760;
+  letter-spacing: -0.04em;
 }
 
 .health-unit {
-  font-size: 0.875rem;
-  color: #888888;
-  margin-left: 0.25rem;
+  margin-left: 0.3rem;
+  color: #7b8580;
+  font-size: 13px;
 }
 
 .health-status {
-  padding: 0.25rem 0.75rem;
-  border-radius: 1rem;
-  font-size: 0.75rem;
-  font-weight: 500;
+  width: fit-content;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
 }
 
 .health-status.normal {
-  background: #e8f8ed;
-  color: #00b864;
+  color: #167347;
+  background: #e8f7ef;
 }
 
 .health-status.warning {
-  background: #fff8e1;
-  color: #f5a623;
+  color: #9a5b00;
+  background: #fff4dc;
 }
 
-.health-status.danger {
-  background: #ffebee;
-  color: #f44336;
+.health-status.info {
+  color: #59656f;
+  background: #eef2f5;
 }
 
-/* Chart */
-.chart-container {
-  background: #ffffff;
-  border: 1px solid #f0f0f0;
-  border-radius: 0.75rem;
-  padding: 1.5rem;
-  margin-bottom: 3rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+.insight-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.7fr);
+  gap: 1.25rem;
 }
 
-.chart-title {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: #1a1a1a;
-  margin-bottom: 1.5rem;
-}
-
-.chart-placeholder {
-  height: 250px;
-  background: linear-gradient(135deg, #f8fafb 0%, #f0f4f8 100%);
-  border-radius: 0.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.chart-placeholder span {
-  font-size: 0.875rem;
-  color: #aaaaaa;
-}
-
-/* Alert Section */
+.chart-container,
 .alert-section {
-  background: #ffffff;
-  border: 1px solid #f0f0f0;
-  border-radius: 0.75rem;
   padding: 1.5rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  border: 1px solid #edf1ee;
+  border-radius: 1.25rem;
+  background: #ffffff;
+  box-shadow: 0 14px 36px rgba(23, 26, 32, 0.06);
 }
 
-.alert-title {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: #1a1a1a;
-  margin-bottom: 1rem;
+.panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.panel-heading h3 {
+  margin: 0.35rem 0 0;
+  color: #171a20;
+  font-size: 1.25rem;
+}
+
+.panel-heading > span {
+  color: #7b8580;
+  font-size: 13px;
+}
+
+.chart-placeholder,
+.empty-hint {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+  border-radius: 0.9rem;
+  color: #8a9691;
+  background: linear-gradient(135deg, #f8fafb 0%, #eff5f1 100%);
 }
 
 .alert-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.8rem;
 }
 
 .alert-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 1rem;
   padding: 1rem;
-  background: #f8fafb;
-  border-radius: 0.5rem;
+  border: 1px solid #edf1ee;
+  border-radius: 0.9rem;
+  background: #fbfcfb;
 }
 
-.alert-icon {
-  font-size: 1.5rem;
+.alert-item.unread {
+  border-color: #f0d8a6;
+  background: #fffaf0;
+}
+
+.alert-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .alert-content {
   flex: 1;
 }
 
-.alert-message {
-  display: block;
-  font-size: 0.875rem;
-  color: #1a1a1a;
+.alert-content strong {
+  color: #171a20;
 }
 
-.alert-time {
-  display: block;
-  font-size: 0.75rem;
-  color: #aaaaaa;
-  margin-top: 0.25rem;
+.alert-content p {
+  margin: 0.55rem 0;
+  color: #4f5d57;
+  line-height: 1.7;
+}
+
+.alert-content span {
+  color: #8b9691;
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .health-grid,
+  .insight-grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 @media (max-width: 768px) {
-  .health-grid {
+  .overview-top,
+  .panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .elderly-selector {
+    justify-content: flex-start;
+  }
+
+  .health-grid,
+  .insight-grid {
     grid-template-columns: 1fr;
   }
 }

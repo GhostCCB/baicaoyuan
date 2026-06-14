@@ -5,6 +5,7 @@ import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.entity.Elderly;
 import com.baicaoyuan.exception.CustomerException;
 import com.baicaoyuan.mapper.ElderlyMapper;
+import com.baicaoyuan.security.CurrentUserService;
 import com.baicaoyuan.service.ElderlyService;
 import com.baicaoyuan.vo.ElderlyVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -22,18 +23,24 @@ public class ElderlyServiceImpl implements ElderlyService {
     @Resource
     private ElderlyMapper elderlyMapper;
 
+    @Resource
+    private CurrentUserService currentUserService;
+
     @Override
     public Page<ElderlyVO> getPageList(PageDTO dto) {
+        Long centerId = currentUserService.requireCenterId();
         Page<Elderly> page = new Page<>(dto.getCurrent(), dto.getSize());
-        LambdaQueryWrapper<Elderly> wrapper = new LambdaQueryWrapper<>();
+        LambdaQueryWrapper<Elderly> wrapper = new LambdaQueryWrapper<Elderly>()
+                .eq(Elderly::getCenterId, centerId);
 
         if (dto.getKeyword() != null && !dto.getKeyword().isEmpty()) {
-            wrapper.like(Elderly::getName, dto.getKeyword())
+            wrapper.and(query -> query
+                    .like(Elderly::getName, dto.getKeyword())
                     .or()
-                    .like(Elderly::getIdCard, dto.getKeyword());
+                    .like(Elderly::getIdCard, dto.getKeyword()));
         }
 
-        if (dto.getStatus() != null) {
+        if (dto.getStatus() != null && !dto.getStatus().isBlank()) {
             wrapper.eq(Elderly::getStatus, dto.getStatus());
         }
 
@@ -48,17 +55,29 @@ public class ElderlyServiceImpl implements ElderlyService {
 
     @Override
     public ElderlyVO getById(Long id) {
-        Elderly elderly = elderlyMapper.selectById(id);
-        if (elderly == null) {
-            throw new CustomerException("老人档案不存在");
-        }
+        Elderly elderly = requireOwnedElderly(id);
         return convertToVO(elderly);
+    }
+
+    private Elderly requireOwnedElderly(Long id) {
+        Long centerId = currentUserService.requireCenterId();
+        Elderly elderly = elderlyMapper.selectOne(
+                new LambdaQueryWrapper<Elderly>()
+                        .eq(Elderly::getId, id)
+                        .eq(Elderly::getCenterId, centerId)
+        );
+        if (elderly == null) {
+            throw new CustomerException("资源不存在或无权访问");
+        }
+        return elderly;
     }
 
     @Override
     public void create(ElderlyDTO dto) {
+        Long centerId = currentUserService.requireCenterId();
         Elderly elderly = new Elderly();
         BeanUtils.copyProperties(dto, elderly);
+        elderly.setCenterId(centerId);
         elderly.setStatus(1);
         elderly.setHealthStatus("normal");
         elderlyMapper.insert(elderly);
@@ -66,16 +85,17 @@ public class ElderlyServiceImpl implements ElderlyService {
 
     @Override
     public void update(Long id, ElderlyDTO dto) {
-        Elderly elderly = elderlyMapper.selectById(id);
-        if (elderly == null) {
-            throw new CustomerException("老人档案不存在");
-        }
+        Elderly elderly = requireOwnedElderly(id);
+        Long centerId = elderly.getCenterId();
         BeanUtils.copyProperties(dto, elderly);
+        elderly.setId(id);
+        elderly.setCenterId(centerId);
         elderlyMapper.updateById(elderly);
     }
 
     @Override
     public void delete(Long id) {
+        requireOwnedElderly(id);
         elderlyMapper.deleteById(id);
     }
 

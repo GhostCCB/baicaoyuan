@@ -3,6 +3,7 @@ package com.baicaoyuan.service;
 import com.baicaoyuan.dto.LoginDTO;
 import com.baicaoyuan.dto.PasswordDTO;
 import com.baicaoyuan.dto.RegisterDTO;
+import com.baicaoyuan.vo.CaptchaVO;
 import com.baicaoyuan.vo.LoginVO;
 import com.baicaoyuan.vo.UserVO;
 
@@ -18,7 +19,7 @@ public interface AuthService {
 
     void register(RegisterDTO dto);
 
-    String generateCaptcha();
+    CaptchaVO generateCaptcha();
 
     boolean validateCaptcha(String captchaId, String captchaCode);
 }

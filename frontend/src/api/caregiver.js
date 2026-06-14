@@ -100,12 +100,24 @@ export function signIn(data) {
 }
 
 /**
- * 签退
+ * 获取签退预检结果
  */
-export function signOut() {
+export function previewSignOut() {
+  return request({
+    url: '/caregiver/sign-out-preview',
+    method: 'get',
+  })
+}
+
+/**
+ * 签退
+ * @param {Object} data { forceEarly }
+ */
+export function signOut(data = {}) {
   return request({
     url: '/caregiver/sign-out',
     method: 'post',
+    data,
   })
 }
 
@@ -116,5 +128,28 @@ export function getAssignedElderly() {
   return request({
     url: '/caregiver/elderly',
     method: 'get',
+  })
+}
+
+/**
+ * 获取家属发给当前护工的留言
+ */
+export function getFamilyMessages() {
+  return request({
+    url: '/caregiver/messages',
+    method: 'get',
+  })
+}
+
+/**
+ * 回复家属消息
+ * @param {number} id
+ * @param {Object} data { content }
+ */
+export function replyFamilyMessage(id, data) {
+  return request({
+    url: `/caregiver/messages/${id}/reply`,
+    method: 'post',
+    data,
   })
 }

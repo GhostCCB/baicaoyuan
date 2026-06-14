@@ -1,4 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useUserStore } from '@/stores/user'
+import { getAuthRedirect, getRequiredRoleRedirect } from './authGuard'
+import { getAdminHome, getRoleAccessRedirect, normalizeAdminPath } from './adminAccess'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -10,61 +13,133 @@ const router = createRouter({
       path: '/family',
       component: () => import('@/layouts/PortalLayout.vue'),
       children: [
+        // 首页 - 不需要登录
         { path: '', component: () => import('@/views/family/Home.vue') },
-        // 活动子页
+        // 活动 - 不需要登录
         { path: 'activities/taiji', component: () => import('@/views/family/activities/Taiji.vue') },
         { path: 'activities/calligraphy', component: () => import('@/views/family/activities/Calligraphy.vue') },
         { path: 'activities/chess', component: () => import('@/views/family/activities/Chess.vue') },
         { path: 'activities/walk', component: () => import('@/views/family/activities/Walk.vue') },
         { path: 'activities', component: () => import('@/views/family/Activities.vue') },
-        // 健康子页
-        { path: 'health/heart', component: () => import('@/views/family/health/Heart.vue') },
-        { path: 'health/temperature', component: () => import('@/views/family/health/Temperature.vue') },
-        { path: 'health/steps', component: () => import('@/views/family/health/Steps.vue') },
-        { path: 'health/history', component: () => import('@/views/family/health/History.vue') },
-        { path: 'health', component: () => import('@/views/family/Health.vue') },
-        { path: 'report', component: () => import('@/views/family/Report.vue') },
         { path: 'about', component: () => import('@/views/family/About.vue') },
+        { path: 'health/heart', component: () => import('@/views/family/health/Heart.vue'), meta: { requiresAuthPrompt: true } },
+        { path: 'health/temperature', component: () => import('@/views/family/health/Temperature.vue'), meta: { requiresAuthPrompt: true } },
+        { path: 'health/steps', component: () => import('@/views/family/health/Steps.vue'), meta: { requiresAuthPrompt: true } },
+        { path: 'health/history', component: () => import('@/views/family/health/History.vue'), meta: { requiresAuthPrompt: true } },
+        { path: 'health', component: () => import('@/views/family/Health.vue') },
+        // AI报告
+        { path: 'report', component: () => import('@/views/family/Report.vue'), meta: { requiresAuthPrompt: true } },
+        { path: 'messages', component: () => import('@/views/family/Messages.vue'), meta: { requiresAuthPrompt: true } },
+        // 个人中心 - 需要登录
+        { path: 'profile', component: () => import('@/views/family/Profile.vue'), meta: { requiresAuth: true } },
       ]
     },
 
-    // 系统管理员后台 (Element Plus)
+    // 管理员统一入口，由全局守卫按角色分流
     {
       path: '/admin',
-      component: () => import('@/layouts/AdminLayout.vue'),
-      children: [
-        { path: '', component: () => import('@/views/admin/Dashboard.vue') },
-        { path: 'centers', component: () => import('@/views/admin/Centers.vue') },
-        { path: 'users', component: () => import('@/views/admin/Users.vue') },
-      ]
+      component: () => import('@/views/admin/AdminEntry.vue'),
+      meta: { requiresAuth: true, roles: ['admin', 'center_admin'] },
     },
 
-    // 中心管理员后台 (Element Plus)
+    // 养老机构管理者后台
     {
-      path: '/center',
+      path: '/admin/management',
       component: () => import('@/layouts/AdminLayout.vue'),
+      meta: { requiresAuth: true, roles: ['center_admin'], title: '机构管理' },
       children: [
-        { path: '', component: () => import('@/views/center/Dashboard.vue') },
-        { path: 'elderly', component: () => import('@/views/center/ElderlyList.vue') },
-        { path: 'activities', component: () => import('@/views/center/Activities.vue') },
-      ]
+        { path: '', component: () => import('@/views/center/Dashboard.vue'), meta: { title: '工作台' } },
+        { path: 'residents', component: () => import('@/views/center/ElderlyList.vue'), meta: { title: '老人档案' } },
+        { path: 'staff', component: () => import('@/views/management/Staff.vue'), meta: { title: '人员管理' } },
+        { path: 'schedules', component: () => import('@/views/management/Schedules.vue'), meta: { title: '排班与任务' } },
+        { path: 'activities', component: () => import('@/views/center/Activities.vue'), meta: { title: '活动管理' } },
+        { path: 'messages', component: () => import('@/views/management/FamilyMessages.vue'), meta: { title: '家属留言' } },
+        { path: 'alerts', component: () => import('@/views/management/Alerts.vue'), meta: { title: '预警中心' } },
+      ],
     },
+
+    // 系统管理员后台
+    {
+      path: '/admin/system',
+      component: () => import('@/layouts/AdminLayout.vue'),
+      meta: { requiresAuth: true, roles: ['admin'], title: '系统运维' },
+      children: [
+        { path: '', component: () => import('@/views/admin/Dashboard.vue'), meta: { title: '系统概览' } },
+        { path: 'centers', component: () => import('@/views/admin/Centers.vue'), meta: { title: '机构管理' } },
+        { path: 'users', component: () => import('@/views/admin/Users.vue'), meta: { title: '账号权限' } },
+        { path: 'business', component: () => import('@/views/admin/Business.vue'), meta: { title: '业务只读' } },
+        { path: 'health', component: () => import('@/views/admin/SystemHealth.vue'), meta: { title: '系统健康' } },
+        { path: 'logs', component: () => import('@/views/admin/OperationLogs.vue'), meta: { title: '操作日志' } },
+        { path: 'configs', component: () => import('@/views/admin/Configs.vue'), meta: { title: '基础配置' } },
+      ],
+    },
+
+    { path: '/center/:pathMatch(.*)*', redirect: to => normalizeAdminPath(to.path) },
+    { path: '/Admin/:pathMatch(.*)*', redirect: to => normalizeAdminPath(to.path) },
 
     // 护工工作台 (Element Plus)
     {
       path: '/caregiver',
-      component: () => import('@/layouts/AdminLayout.vue'),
+      component: () => import('@/layouts/CaregiverLayout.vue'),
+      meta: { requiresAuth: true, roles: ['caregiver'], title: '护工工作台' },
       children: [
-        { path: '', component: () => import('@/views/caregiver/Dashboard.vue') },
-        { path: 'monitor', component: () => import('@/views/caregiver/Monitor.vue') },
-        { path: 'tasks', component: () => import('@/views/caregiver/Tasks.vue') },
+        { path: '', component: () => import('@/views/caregiver/Dashboard.vue'), meta: { title: '今日工作台' } },
+        { path: 'elderly', component: () => import('@/views/caregiver/Elderly.vue'), meta: { title: '服务老人' } },
+        { path: 'monitor', component: () => import('@/views/caregiver/Monitor.vue'), meta: { title: '健康监控' } },
+        { path: 'tasks', component: () => import('@/views/caregiver/Tasks.vue'), meta: { title: '任务管理' } },
+        { path: 'schedule', component: () => import('@/views/caregiver/Schedule.vue'), meta: { title: '排班打卡' } },
+        { path: 'messages', component: () => import('@/views/caregiver/Messages.vue'), meta: { title: '家属联系' } },
       ]
     },
 
     { path: '/login', component: () => import('@/views/Login.vue') },
+    { path: '/register', component: () => import('@/views/Register.vue') },
+    { path: '/auth-required', component: () => import('@/views/AuthRequired.vue') },
     { path: '/notFound', component: () => import('@/views/404.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/notFound' },
   ],
+})
+
+// 路由守卫
+router.beforeEach(async (to) => {
+  const userStore = useUserStore()
+  const normalizedPath = normalizeAdminPath(to.path)
+
+  if (normalizedPath !== to.path) {
+    return {
+      path: normalizedPath,
+      query: to.query,
+      hash: to.hash,
+      replace: true,
+    }
+  }
+
+  const authRedirect = getAuthRedirect(to, !!userStore.token)
+  if (authRedirect) {
+    return authRedirect
+  }
+
+  if (userStore.token && !userStore.userInfo) {
+    await userStore.fetchUserInfo()
+  }
+
+  if (!userStore.token && to.matched.some(record => record.meta.requiresAuth)) {
+    return {
+      path: '/login',
+      query: { redirect: to.fullPath },
+    }
+  }
+
+  const requiredRoleRedirect = getRequiredRoleRedirect(to, userStore.roles)
+  if (requiredRoleRedirect) {
+    return requiredRoleRedirect
+  }
+
+  if (to.path === '/admin') {
+    return getAdminHome(userStore.userInfo?.role) || '/family'
+  }
+
+  return getRoleAccessRedirect(to.path, userStore.roles) || true
 })
 
 export default router

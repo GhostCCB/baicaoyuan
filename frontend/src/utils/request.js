@@ -1,8 +1,9 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import { buildLoginRedirectUrl } from '@/utils/authRedirect'
 
 const request = axios.create({
-  baseURL: '/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   timeout: 30000,
 })
 
@@ -29,35 +30,20 @@ request.interceptors.response.use(
     if (res.code === '200') {
       return res
     }
-    ElMessage.error(res.msg || '请求失败')
     return Promise.reject(new Error(res.msg || '请求失败'))
   },
   (error) => {
     if (error.response) {
-      const { status, data } = error.response
-      switch (status) {
-        case 401:
-          ElMessage.error('登录已过期，请重新登录')
-          localStorage.removeItem('token')
-          window.location.href = '/login'
-          break
-        case 403:
-          ElMessage.error('没有权限访问')
-          break
-        case 404:
-          ElMessage.error('未找到请求接口')
-          break
-        case 500:
-          ElMessage.error('系统异常，请查看后端控制台报错')
-          break
-        default:
-          ElMessage.error(data?.msg || `请求错误 ${status}`)
+      const { status } = error.response
+      // 401 只处理跳转，不弹窗（避免重复弹窗）
+      if (status === 401) {
+        localStorage.removeItem('token')
+        window.location.href = buildLoginRedirectUrl(window.location)
+      } else if (status === 403) {
+        ElMessage.warning(error.response.data?.msg || '无权执行该操作')
       }
-    } else if (error.message.includes('timeout')) {
-      ElMessage.error('请求超时，请稍后重试')
-    } else {
-      ElMessage.error('网络异常，请检查网络连接')
     }
+    // 其他错误不弹窗，由调用方处理
     return Promise.reject(error)
   }
 )
