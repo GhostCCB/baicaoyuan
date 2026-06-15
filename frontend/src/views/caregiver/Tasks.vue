@@ -16,6 +16,18 @@
       </div>
     </div>
 
+    <section v-if="activityHighlights.length" class="activity-task-strip">
+      <article v-for="task in activityHighlights" :key="task.id" class="activity-task-card">
+        <div class="activity-task-card__top">
+          <el-tag type="success" size="small">{{ task.roleText }}</el-tag>
+          <span>{{ task.timeText }}</span>
+        </div>
+        <strong>{{ task.title }}</strong>
+        <p>{{ task.targetText }}</p>
+        <small>{{ task.actionHint }}</small>
+      </article>
+    </section>
+
     <el-card class="table-card" shadow="never">
       <el-table v-loading="loading" :data="tasks" empty-text="暂无任务">
         <el-table-column label="对象 / 地点" min-width="180">
@@ -76,11 +88,16 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { completeTask, getTaskList } from '@/api/caregiver'
 import { formatDateTime } from '@/utils/format'
-import { taskStatusType, taskTargetText, taskTargetType } from './caregiverViewModel'
+import {
+  buildActivityTaskHighlights,
+  taskStatusType,
+  taskTargetText,
+  taskTargetType,
+} from './caregiverViewModel'
 
 const loading = ref(false)
 const tasks = ref([])
@@ -88,6 +105,7 @@ const status = ref('')
 const current = ref(1)
 const size = ref(10)
 const total = ref(0)
+const activityHighlights = computed(() => buildActivityTaskHighlights(tasks.value, 3))
 
 async function loadTasks() {
   loading.value = true
@@ -182,6 +200,45 @@ onMounted(loadTasks)
 .table-card {
   border: 0;
   border-radius: 18px;
+}
+
+.activity-task-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.activity-task-card {
+  display: grid;
+  gap: 9px;
+  padding: 18px;
+  border: 1px solid #dbe8e1;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #fbfdfb 0%, #edf8f2 100%);
+}
+
+.activity-task-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.activity-task-card__top span,
+.activity-task-card small {
+  color: #71847c;
+  font-size: 12px;
+}
+
+.activity-task-card strong {
+  color: #172622;
+  font-size: 18px;
+}
+
+.activity-task-card p {
+  margin: 0;
+  color: #52655e;
+  line-height: 1.6;
 }
 
 .task-title {

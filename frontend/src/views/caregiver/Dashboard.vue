@@ -20,6 +20,39 @@
       </el-col>
     </el-row>
 
+    <section class="today-grid">
+      <article class="today-shift-panel">
+        <div class="today-shift-panel__top">
+          <div>
+            <p class="panel-label">今日班次</p>
+            <h2>{{ todaySchedule.title }}</h2>
+          </div>
+          <el-tag :type="todaySchedule.statusType">{{ todaySchedule.statusText }}</el-tag>
+        </div>
+        <strong>{{ todaySchedule.period }}</strong>
+        <span>{{ todaySchedule.attendanceText }}</span>
+        <p>{{ todaySchedule.actionHint }}</p>
+      </article>
+
+      <article class="activity-focus-panel">
+        <div class="card-header">
+          <span>今日活动任务</span>
+          <router-link to="/caregiver/tasks">处理任务</router-link>
+        </div>
+        <div v-if="activityHighlights.length" class="activity-highlight-list">
+          <div v-for="task in activityHighlights" :key="task.id" class="activity-highlight-item">
+            <div>
+              <strong>{{ task.title }}</strong>
+              <el-tag size="small" type="success">{{ task.roleText }}</el-tag>
+            </div>
+            <p>{{ task.targetText }}</p>
+            <span>{{ task.timeText }} · {{ task.actionHint }}</span>
+          </div>
+        </div>
+        <el-empty v-else description="暂无待处理活动任务" />
+      </article>
+    </section>
+
     <el-card class="section-card" shadow="never">
       <template #header>
         <div class="card-header">
@@ -87,34 +120,59 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { getAssignedElderly, getFamilyMessages, getTaskList } from '@/api/caregiver'
-import { formatDateTime } from '@/utils/format'
+import { getAssignedElderly, getFamilyMessages, getSchedule, getTaskList } from '@/api/caregiver'
+import { formatDate, formatDateTime } from '@/utils/format'
 import { buildFamilyMessagePreview } from '@/views/shared/familyMessageViewModel'
-import { buildCaregiverStats, taskStatusType } from './caregiverViewModel'
+import {
+  buildActivityTaskHighlights,
+  buildCaregiverStats,
+  buildTodayScheduleSummary,
+  taskStatusType,
+} from './caregiverViewModel'
 
 const loading = ref(false)
 const elderlyList = ref([])
 const tasks = ref([])
+const schedules = ref([])
 const familyMessages = ref([])
+const weekRange = getWeekRange()
 
 const stats = computed(() => buildCaregiverStats(elderlyList.value, tasks.value))
 const pendingTasks = computed(() => tasks.value.filter(task => task.status === 'pending').slice(0, 6))
+const todaySchedule = computed(() => buildTodayScheduleSummary(schedules.value))
+const activityHighlights = computed(() => buildActivityTaskHighlights(tasks.value, 3))
 const latestFamilyMessages = computed(() => buildFamilyMessagePreview(familyMessages.value, 4))
 const attentionElderly = computed(() =>
   elderlyList.value.filter(item => ['attention', 'warning', 'danger'].includes(item.healthStatus)),
 )
 
+function getWeekRange(date = new Date()) {
+  const start = new Date(date)
+  const weekday = start.getDay() || 7
+  start.setDate(start.getDate() - weekday + 1)
+  start.setHours(0, 0, 0, 0)
+
+  const end = new Date(start)
+  end.setDate(start.getDate() + 6)
+  return {
+    startDate: formatDate(start),
+    endDate: formatDate(end),
+  }
+}
+
 async function loadDashboard() {
   loading.value = true
   try {
-    const [elderlyRes, taskRes, messageRes] = await Promise.all([
+    const [elderlyRes, taskRes, messageRes, scheduleRes] = await Promise.all([
       getAssignedElderly(),
       getTaskList({ current: 1, size: 20 }),
       getFamilyMessages(),
+      getSchedule(weekRange.startDate, weekRange.endDate),
     ])
     elderlyList.value = Array.isArray(elderlyRes.data) ? elderlyRes.data : []
     tasks.value = taskRes.data?.records || []
     familyMessages.value = Array.isArray(messageRes.data) ? messageRes.data : []
+    schedules.value = Array.isArray(scheduleRes.data) ? scheduleRes.data : []
   } catch (error) {
     ElMessage.error(error.message || '护工工作台数据加载失败')
   } finally {
@@ -176,6 +234,92 @@ onMounted(loadDashboard)
 .section-card {
   border: 0;
   border-radius: 18px;
+}
+
+.today-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, .9fr) minmax(320px, 1.1fr);
+  gap: 20px;
+}
+
+.today-shift-panel,
+.activity-focus-panel {
+  padding: 22px;
+  border: 1px solid #e1ece6;
+  border-radius: 18px;
+  background: #fff;
+}
+
+.today-shift-panel {
+  color: #f8fffb;
+  border: 0;
+  background: linear-gradient(135deg, #183a32 0%, #24594c 100%);
+}
+
+.today-shift-panel__top,
+.activity-highlight-item div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panel-label {
+  margin: 0;
+  color: #a6d2bf;
+  font-size: 12px;
+}
+
+.today-shift-panel h2 {
+  margin: 6px 0 14px;
+  color: #fff;
+  font-size: 28px;
+}
+
+.today-shift-panel > strong {
+  display: block;
+  font-size: 24px;
+}
+
+.today-shift-panel > span,
+.today-shift-panel > p {
+  display: block;
+  margin: 10px 0 0;
+  color: #d7eadf;
+  line-height: 1.7;
+}
+
+.activity-focus-panel {
+  display: grid;
+  gap: 14px;
+}
+
+.activity-highlight-list {
+  display: grid;
+  gap: 12px;
+}
+
+.activity-highlight-item {
+  padding: 14px 16px;
+  border: 1px solid #e6efeb;
+  border-radius: 16px;
+  background: #fbfdfb;
+}
+
+.activity-highlight-item strong {
+  color: #172622;
+}
+
+.activity-highlight-item p,
+.activity-highlight-item span {
+  margin: 8px 0 0;
+  color: #52655e;
+  line-height: 1.6;
+}
+
+.activity-highlight-item span {
+  display: block;
+  font-size: 13px;
 }
 
 .card-header a,
@@ -269,5 +413,11 @@ onMounted(loadDashboard)
   margin: 8px 0 0;
   color: #7a8b85;
   font-size: 13px;
+}
+
+@media (max-width: 860px) {
+  .today-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

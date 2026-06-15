@@ -26,7 +26,12 @@
 
     <el-card class="schedule-card" shadow="never">
       <div v-if="calendarItems.length" class="schedule-calendar">
-        <article v-for="item in calendarItems" :key="item.id || `${item.workDate}-${item.shiftType}`" class="shift-card">
+        <article
+          v-for="item in calendarItems"
+          :key="item.id || `${item.workDate}-${item.shiftType}`"
+          class="shift-card"
+          :class="{ 'shift-card--rest': item.isRestDay || item.status === 'rest' }"
+        >
           <div class="shift-card__top">
             <div>
               <strong>{{ item.dateLabel }}</strong>
@@ -71,7 +76,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { getSchedule, previewSignOut, signIn, signOut } from '@/api/caregiver'
 import { formatDate, formatDateTime } from '@/utils/format'
 import {
-  formatSchedulePeriod,
+  buildWeeklyScheduleCalendar,
   scheduleStatusText,
   scheduleStatusType,
   shiftTypeText,
@@ -82,12 +87,7 @@ const schedules = ref([])
 const weekRange = getWeekRange()
 
 const weekRangeLabel = computed(() => `${weekRange.startDate} 至 ${weekRange.endDate}`)
-const calendarItems = computed(() => schedules.value.map(schedule => ({
-  ...schedule,
-  dateLabel: String(schedule.workDate || '').slice(5) || '--',
-  weekdayLabel: weekdayText(schedule.workDate),
-  period: formatSchedulePeriod(schedule),
-})))
+const calendarItems = computed(() => buildWeeklyScheduleCalendar(schedules.value, weekRange.startDate))
 
 function getWeekRange(date = new Date()) {
   const start = new Date(date)
@@ -157,7 +157,7 @@ async function handleSignOut() {
     const shouldForce = Boolean(preview.data?.early)
     if (shouldForce) {
       await ElMessageBox.confirm(
-        `您确定要签退吗？距离正常下班还有 ${preview.data.minutesUntilShiftEnd} 分钟，确认后系统会记录为提前签退。`,
+        `距离正常下班还有 ${preview.data.minutesUntilShiftEnd} 分钟。确认签退后，系统会记录为提前签退，并同步到工作台与排班日历。`,
         '提前签退提醒',
         {
           type: 'warning',
@@ -178,12 +178,6 @@ async function handleSignOut() {
       ElMessage.error(error.message || '签退失败')
     }
   }
-}
-
-function weekdayText(dateText) {
-  if (!dateText) return ''
-  const day = new Date(`${dateText}T00:00:00`).getDay()
-  return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][day]
 }
 
 onMounted(loadSchedule)
@@ -279,6 +273,15 @@ onMounted(loadSchedule)
   background:
     radial-gradient(circle at top right, rgba(83, 165, 126, .14), transparent 40%),
     #fff;
+}
+
+.shift-card--rest {
+  border-style: dashed;
+  background: #f8faf8;
+}
+
+.shift-card--rest .shift-main p {
+  color: #82928b;
 }
 
 .shift-card__top,
