@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 
 import {
   buildScheduleCards,
+  buildAiSuggestionGroups,
+  aiSuggestionBadgeType,
   isActivityTaskType,
   requiredTaskTarget,
   shiftName,
@@ -46,4 +48,42 @@ test('fallback helpers keep unknown data readable', () => {
   assert.equal(shiftName('evening'), '晚班')
   assert.equal(shiftName('custom'), 'custom')
   assert.equal(staffName([{ id: 1, realName: '护工A' }], 99), '护理人员 99')
+})
+
+test('buildAiSuggestionGroups normalizes schedule and task demo suggestions for the management panel', () => {
+  const groups = buildAiSuggestionGroups({
+    scheduleSuggestions: [
+      {
+        title: '优先安排重点照护巡查',
+        reason: '王奶奶存在高优先级健康预警',
+        action: '为早班护工增加一次健康复查',
+        priority: 'high',
+      },
+    ],
+    taskSuggestions: [
+      {
+        title: '太极拳活动任务拆分',
+        reason: '活动将在未来 7 天内开始',
+        action: '安排一名护工负责签到，一名护工负责现场安全',
+        priority: 'normal',
+      },
+    ],
+  })
+
+  assert.equal(groups.length, 2)
+  assert.equal(groups[0].title, 'AI 排班建议')
+  assert.equal(groups[0].items[0].priorityLabel, '高优先级')
+  assert.equal(groups[0].items[0].reason, '王奶奶存在高优先级健康预警')
+  assert.equal(groups[1].title, 'AI 任务建议')
+  assert.equal(groups[1].items[0].action, '安排一名护工负责签到，一名护工负责现场安全')
+})
+
+test('ai suggestion helpers keep empty backend responses presentable', () => {
+  const groups = buildAiSuggestionGroups({})
+
+  assert.equal(groups[0].items[0].title, '暂无新的排班建议')
+  assert.equal(groups[1].items[0].title, '暂无新的任务建议')
+  assert.equal(aiSuggestionBadgeType('high'), 'danger')
+  assert.equal(aiSuggestionBadgeType('normal'), 'success')
+  assert.equal(aiSuggestionBadgeType('unknown'), 'info')
 })

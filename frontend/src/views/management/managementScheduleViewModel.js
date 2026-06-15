@@ -23,6 +23,66 @@ export function buildScheduleCards(schedules = [], staff = []) {
     }))
 }
 
+export function aiSuggestionBadgeType(priority) {
+  const mapping = {
+    high: 'danger',
+    normal: 'success',
+    low: 'info',
+  }
+  return mapping[priority] || 'info'
+}
+
+export function aiSuggestionPriorityLabel(priority) {
+  const mapping = {
+    high: '高优先级',
+    normal: '常规建议',
+    low: '观察项',
+  }
+  return mapping[priority] || '建议'
+}
+
+export function buildAiSuggestionGroups(suggestions = {}) {
+  return [
+    {
+      key: 'schedule',
+      title: 'AI 排班建议',
+      items: normalizeAiSuggestionItems(
+        suggestions.scheduleSuggestions,
+        '暂无新的排班建议',
+        '当前排班没有明显风险信号。',
+        '保持每日交接复核，关注请假、健康预警和活动安排变化。',
+      ),
+    },
+    {
+      key: 'task',
+      title: 'AI 任务建议',
+      items: normalizeAiSuggestionItems(
+        suggestions.taskSuggestions,
+        '暂无新的任务建议',
+        '当前没有活动拆分或预警跟进触发项。',
+        '继续按日常健康检查、用药提醒和活动协助派发任务。',
+      ),
+    },
+  ]
+}
+
+function normalizeAiSuggestionItems(items, emptyTitle, emptyReason, emptyAction) {
+  const source = Array.isArray(items) && items.length > 0
+    ? items
+    : [{ title: emptyTitle, reason: emptyReason, action: emptyAction, priority: 'low' }]
+
+  return source.map(item => {
+    const priority = item.priority || 'low'
+    return {
+      title: item.title || emptyTitle,
+      reason: item.reason || emptyReason,
+      action: item.action || emptyAction,
+      priority,
+      priorityLabel: aiSuggestionPriorityLabel(priority),
+    }
+  })
+}
+
 export function isActivityTaskType(taskType) {
   return String(taskType || '').startsWith('activity_')
 }

@@ -7,8 +7,10 @@ import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.dto.ScheduleDTO;
 import com.baicaoyuan.dto.StaffDTO;
 import com.baicaoyuan.entity.CaregiverSchedule;
+import com.baicaoyuan.service.AiSuggestionService;
 import com.baicaoyuan.service.CenterManagementService;
 import com.baicaoyuan.vo.FamilyMessageVO;
+import com.baicaoyuan.vo.ManagementAiSuggestionVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -32,10 +34,16 @@ import java.util.Map;
 public class CenterManagementController {
 
     private final CenterManagementService service;
+    private final AiSuggestionService aiSuggestionService;
 
     @GetMapping("/dashboard")
     public Result<Map<String, Object>> getDashboard() {
         return Result.success(service.getDashboard());
+    }
+
+    @GetMapping("/ai-suggestions")
+    public Result<ManagementAiSuggestionVO> getAiSuggestions() {
+        return Result.success(aiSuggestionService.getManagementSuggestions());
     }
 
     @GetMapping("/staff")

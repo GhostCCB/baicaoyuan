@@ -13,6 +13,7 @@ export const resetStaffPassword = id => request({ url: `/center/staff/${id}/pass
 export const getSchedules = params => request({ url: '/center/schedules', method: 'get', params })
 export const createSchedule = data => request({ url: '/center/schedules', method: 'post', data })
 export const deleteSchedule = id => request({ url: `/center/schedules/${id}`, method: 'delete' })
+export const getManagementAiSuggestions = () => request({ url: '/center/ai-suggestions', method: 'get' })
 export const getManagementTasks = params => request({ url: '/center/tasks', method: 'get', params })
 export const createManagementTask = data => request({ url: '/center/tasks', method: 'post', data })
 export const updateManagementTask = (id, data) => request({ url: `/center/tasks/${id}`, method: 'put', data })

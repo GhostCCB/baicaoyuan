@@ -12,14 +12,32 @@
     </PageHeader>
 
     <section class="ai-assist-panel">
-      <div>
-        <p class="eyebrow">AI Assistant Reserved</p>
-        <h2>AI 排班与任务助手</h2>
-        <span>
-          后续接入模型 API 后，可根据护工工时、老人护理等级、活动安排和请假情况，生成排班建议与任务拆分。
-        </span>
+      <div class="ai-assist-panel__main">
+        <div class="ai-assist-panel__heading">
+          <p class="eyebrow">AI Assistant Demo</p>
+          <h2>AI 排班与任务助手</h2>
+          <span>{{ aiSuggestions.summary || '基于当前老人状态、护工排班、活动安排生成 demo 建议。' }}</span>
+        </div>
+        <div v-if="aiSuggestions.basis?.length" class="ai-basis-list">
+          <el-tag v-for="item in aiSuggestions.basis" :key="item" effect="plain">{{ item }}</el-tag>
+        </div>
       </div>
-      <el-button disabled type="primary">等待接入模型 API</el-button>
+      <el-button :icon="Refresh" :loading="aiSuggestionLoading" type="primary" @click="loadAiSuggestions">
+        刷新建议
+      </el-button>
+      <div class="ai-suggestion-grid">
+        <article v-for="group in aiSuggestionGroups" :key="group.key" class="ai-suggestion-group">
+          <h3>{{ group.title }}</h3>
+          <div v-for="item in group.items" :key="`${group.key}-${item.title}`" class="ai-suggestion-item">
+            <div class="ai-suggestion-item__top">
+              <strong>{{ item.title }}</strong>
+              <el-tag :type="aiSuggestionBadgeType(item.priority)" size="small">{{ item.priorityLabel }}</el-tag>
+            </div>
+            <p>{{ item.reason }}</p>
+            <span>{{ item.action }}</span>
+          </div>
+        </article>
+      </div>
     </section>
 
     <section class="admin-panel">
@@ -177,6 +195,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/admin/PageHeader.vue'
 import StatusTag from '@/components/admin/StatusTag.vue'
 import { getActivityList } from '@/api/activity'
@@ -184,12 +203,15 @@ import {
   createManagementTask,
   createSchedule,
   deleteSchedule,
+  getManagementAiSuggestions,
   getManagementTasks,
   getResidentList,
   getSchedules,
   getStaffList,
 } from '@/api/management'
 import {
+  aiSuggestionBadgeType,
+  buildAiSuggestionGroups,
   buildScheduleCards,
   isActivityTaskType,
   requiredTaskTarget,
@@ -199,10 +221,12 @@ import {
 const activeTab = ref('schedule')
 const scheduleLoading = ref(false)
 const taskLoading = ref(false)
+const aiSuggestionLoading = ref(false)
 const savingSchedule = ref(false)
 const savingTask = ref(false)
 const schedules = ref([])
 const tasks = ref([])
+const aiSuggestions = ref({})
 const staff = ref([])
 const residents = ref([])
 const activities = ref([])
@@ -230,7 +254,20 @@ const taskTypeOptions = [
 ]
 
 const scheduleCards = computed(() => buildScheduleCards(schedules.value, staff.value))
+const aiSuggestionGroups = computed(() => buildAiSuggestionGroups(aiSuggestions.value))
 const taskTarget = computed(() => requiredTaskTarget(taskForm.taskType))
+
+async function loadAiSuggestions() {
+  aiSuggestionLoading.value = true
+  try {
+    const res = await getManagementAiSuggestions()
+    aiSuggestions.value = res.data || {}
+  } catch (error) {
+    ElMessage.error(error.message || 'AI 建议加载失败')
+  } finally {
+    aiSuggestionLoading.value = false
+  }
+}
 
 async function loadSchedules() {
   scheduleLoading.value = true
@@ -416,7 +453,7 @@ function toDateString(date) {
 
 onMounted(async () => {
   await loadOptions()
-  await Promise.all([loadSchedules(), loadTasks()])
+  await Promise.all([loadAiSuggestions(), loadSchedules(), loadTasks()])
 })
 </script>
 
@@ -431,13 +468,23 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 24px;
   padding: 24px;
   border: 1px solid rgba(83, 130, 108, .2);
   border-radius: 24px;
-  background:
-    radial-gradient(circle at 12% 18%, rgba(87, 160, 123, .18), transparent 32%),
-    linear-gradient(135deg, #f8fcf9, #eef7f1);
+  background: linear-gradient(135deg, #f8fcf9, #eef7f1);
+}
+
+.ai-assist-panel__main {
+  display: grid;
+  flex: 1;
+  gap: 14px;
+  min-width: 260px;
+}
+
+.ai-assist-panel__heading {
+  max-width: 760px;
 }
 
 .ai-assist-panel h2 {
@@ -450,6 +497,58 @@ onMounted(async () => {
 .toolbar-hint,
 .task-desc {
   color: #697b73;
+  line-height: 1.7;
+}
+
+.ai-basis-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ai-suggestion-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
+}
+
+.ai-suggestion-group {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #dfece6;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .78);
+}
+
+.ai-suggestion-group h3 {
+  margin: 0;
+  color: #172622;
+  font-size: 16px;
+}
+
+.ai-suggestion-item {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #e5eee9;
+}
+
+.ai-suggestion-item__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ai-suggestion-item strong {
+  color: #172622;
+}
+
+.ai-suggestion-item p {
+  margin: 0;
+  color: #52645d;
   line-height: 1.7;
 }
 
@@ -539,6 +638,10 @@ onMounted(async () => {
   }
 
   .schedule-calendar {
+    grid-template-columns: 1fr;
+  }
+
+  .ai-suggestion-grid {
     grid-template-columns: 1fr;
   }
 }
