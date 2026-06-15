@@ -2,6 +2,7 @@ package com.baicaoyuan.service;
 
 import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.entity.SystemConfig;
+import com.baicaoyuan.entity.SystemOperationLog;
 import com.baicaoyuan.exception.CustomerException;
 import com.baicaoyuan.mapper.ActivityCenterMapper;
 import com.baicaoyuan.mapper.ActivityMapper;
@@ -11,14 +12,19 @@ import com.baicaoyuan.mapper.SystemConfigMapper;
 import com.baicaoyuan.mapper.SystemOperationLogMapper;
 import com.baicaoyuan.mapper.UserMapper;
 import com.baicaoyuan.service.impl.SystemOperationsServiceImpl;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -57,5 +63,58 @@ class SystemOperationsServiceTest {
 
         assertThrows(CustomerException.class, () -> service.updateConfig(8L, "value"));
         verify(configMapper, never()).updateById(config);
+    }
+
+    @Test
+    void filtersOperationLogsByResultStatus() {
+        PageDTO dto = new PageDTO();
+        dto.setStatus("failure");
+        when(logMapper.selectPage(any(Page.class), any(LambdaQueryWrapper.class))).thenReturn(new Page<>());
+
+        service.getOperationLogs(dto, null, null);
+
+        ArgumentCaptor<LambdaQueryWrapper<SystemOperationLog>> wrapperCaptor =
+                ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(logMapper).selectPage(any(Page.class), wrapperCaptor.capture());
+        assertTrue(wrapperCaptor.getValue().getParamNameValuePairs().containsValue("failure"));
+    }
+
+    @Test
+    void rejectsBlankEditableConfigurationValue() {
+        SystemConfig config = editableConfig("string");
+        when(configMapper.selectById(9L)).thenReturn(config);
+
+        assertThrows(CustomerException.class, () -> service.updateConfig(9L, "   "));
+        verify(configMapper, never()).updateById(config);
+    }
+
+    @Test
+    void rejectsNonNumericConfigurationValue() {
+        SystemConfig config = editableConfig("number");
+        when(configMapper.selectById(9L)).thenReturn(config);
+
+        assertThrows(CustomerException.class, () -> service.updateConfig(9L, "abc"));
+        verify(configMapper, never()).updateById(config);
+    }
+
+    @Test
+    void trimsConfigurationValueBeforeSaving() {
+        SystemConfig config = editableConfig("string");
+        when(configMapper.selectById(9L)).thenReturn(config);
+
+        service.updateConfig(9L, "  百草园智慧养老  ");
+
+        ArgumentCaptor<SystemConfig> configCaptor = ArgumentCaptor.forClass(SystemConfig.class);
+        verify(configMapper).updateById(configCaptor.capture());
+        assertTrue("百草园智慧养老".equals(configCaptor.getValue().getConfigValue()));
+        assertTrue(configCaptor.getValue().getUpdateTime() != null);
+    }
+
+    private SystemConfig editableConfig(String valueType) {
+        SystemConfig config = new SystemConfig();
+        config.setId(9L);
+        config.setEditable(1);
+        config.setValueType(valueType);
+        return config;
     }
 }

@@ -1,0 +1,71 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+import {
+  buildHealthCards,
+  operationRiskTag,
+  overallHealthStatus,
+  validateConfigValue,
+} from '../../src/views/admin/systemOperationsViewModel.js'
+
+test('buildHealthCards includes frontend version and marks degraded services', () => {
+  const cards = buildHealthCards({
+    application: 'UP',
+    database: 'DOWN',
+    redis: 'UP',
+  }, '0.0.1')
+
+  assert.deepEqual(cards.map(card => card.name), [
+    '应用服务',
+    '前端构建',
+    '业务数据库',
+    '实时缓存',
+  ])
+  assert.equal(cards[1].description, 'Vue 前端 0.0.1')
+  assert.equal(cards[2].status, 'DOWN')
+  assert.deepEqual(overallHealthStatus(cards), {
+    status: 'DOWN',
+    label: '部分异常',
+    type: 'danger',
+  })
+})
+
+test('operationRiskTag highlights failed and sensitive operations', () => {
+  assert.deepEqual(operationRiskTag({
+    action: 'DELETE',
+    requestMethod: 'DELETE',
+    requestPath: '/system/users/8',
+    result: 'success',
+  }), {
+    label: '高风险',
+    type: 'danger',
+  })
+
+  assert.deepEqual(operationRiskTag({
+    action: 'UPDATE',
+    requestMethod: 'PUT',
+    requestPath: '/system/configs/3',
+    result: 'success',
+  }), {
+    label: '需复核',
+    type: 'warning',
+  })
+
+  assert.deepEqual(operationRiskTag({
+    action: 'QUERY',
+    requestMethod: 'GET',
+    requestPath: '/system/health',
+    result: 'success',
+  }), {
+    label: '常规',
+    type: 'info',
+  })
+})
+
+test('validateConfigValue enforces editable safe configuration types', () => {
+  assert.equal(validateConfigValue({ valueType: 'string' }, '   '), '配置值不能为空')
+  assert.equal(validateConfigValue({ valueType: 'number' }, 'abc'), '请输入数字')
+  assert.equal(validateConfigValue({ valueType: 'boolean' }, 'yes'), '请输入 true 或 false')
+  assert.equal(validateConfigValue({ valueType: 'number' }, '60'), '')
+  assert.equal(validateConfigValue({ valueType: 'string' }, '百草园'), '')
+})

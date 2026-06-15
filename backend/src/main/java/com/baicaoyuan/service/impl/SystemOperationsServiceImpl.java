@@ -26,6 +26,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -122,6 +123,9 @@ public class SystemOperationsServiceImpl implements SystemOperationsService {
         if (centerId != null) {
             wrapper.eq(SystemOperationLog::getCenterId, centerId);
         }
+        if (dto.getStatus() != null && !dto.getStatus().isBlank()) {
+            wrapper.eq(SystemOperationLog::getResult, dto.getStatus().trim());
+        }
         wrapper.orderByDesc(SystemOperationLog::getCreateTime);
         return logMapper.selectPage(new Page<>(dto.getCurrent(), dto.getSize()), wrapper);
     }
@@ -139,9 +143,33 @@ public class SystemOperationsServiceImpl implements SystemOperationsService {
         if (config == null || !Integer.valueOf(1).equals(config.getEditable())) {
             throw new CustomerException("该配置不存在或不可编辑");
         }
-        config.setConfigValue(value);
+        config.setConfigValue(validateConfigValue(config, value));
         config.setUpdateTime(LocalDateTime.now());
         configMapper.updateById(config);
+    }
+
+    private String validateConfigValue(SystemConfig config, String value) {
+        String normalized = value == null ? "" : value.trim();
+        if (normalized.isBlank()) {
+            throw new CustomerException("配置值不能为空");
+        }
+        if (normalized.length() > 500) {
+            throw new CustomerException("配置值不能超过 500 个字符");
+        }
+
+        String valueType = config.getValueType() == null ? "string" : config.getValueType().toLowerCase();
+        if ("number".equals(valueType)) {
+            try {
+                new BigDecimal(normalized);
+            } catch (NumberFormatException e) {
+                throw new CustomerException("请输入数字");
+            }
+        }
+        if ("boolean".equals(valueType)
+                && !("true".equalsIgnoreCase(normalized) || "false".equalsIgnoreCase(normalized))) {
+            throw new CustomerException("请输入 true 或 false");
+        }
+        return normalized;
     }
 
     private Page<Elderly> getResidents(PageDTO dto, Long centerId) {
