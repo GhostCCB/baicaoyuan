@@ -28,9 +28,10 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         Long centerId = initCenter();
-        initFamilyAccount();
+        initFamilyAccount(centerId);
         initAdminAccount();
         initCaregiverAccount(centerId);
+        initSecondCaregiverAccount(centerId);
         initCenterAdminAccount(centerId);
         initElderlyAccount(centerId);
         initSystemConfigs();
@@ -48,12 +49,16 @@ public class DataInitializer implements CommandLineRunner {
                 center.setContact("李主任");
                 center.setPhone("010-88886666");
                 center.setDescription("用于本地开发与管理员流程验证的示范养老机构");
-                center.setElderlyCount(0);
-                center.setCaregiverCount(0);
+                center.setElderlyCount(3);
+                center.setCaregiverCount(2);
                 center.setStatus("active");
                 centerMapper.insert(center);
-            } else if (!"active".equalsIgnoreCase(center.getStatus())) {
+            } else if (!"active".equalsIgnoreCase(center.getStatus())
+                    || !Integer.valueOf(3).equals(center.getElderlyCount())
+                    || !Integer.valueOf(2).equals(center.getCaregiverCount())) {
                 center.setStatus("active");
+                center.setElderlyCount(3);
+                center.setCaregiverCount(2);
                 centerMapper.updateById(center);
             }
             return center.getId();
@@ -68,7 +73,7 @@ public class DataInitializer implements CommandLineRunner {
      * 账号: 123
      * 密码: 123
      */
-    private void initFamilyAccount() {
+    private void initFamilyAccount(Long centerId) {
         try {
             User existingUser = userMapper.selectOne(
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<User>()
@@ -82,10 +87,15 @@ public class DataInitializer implements CommandLineRunner {
                 familyUser.setPassword(passwordEncoder.encode("123"));
                 familyUser.setRealName("测试家属");
                 familyUser.setRole("family");
+                familyUser.setCenterId(centerId);
                 familyUser.setStatus(1);
                 userMapper.insert(familyUser);
                 log.info("家属测试账号创建成功: username=123, password=123");
             } else {
+                if (existingUser.getCenterId() == null && centerId != null) {
+                    existingUser.setCenterId(centerId);
+                    userMapper.updateById(existingUser);
+                }
                 log.info("家属账号已存在: username={}", existingUser.getUsername());
             }
         } catch (Exception e) {
@@ -153,6 +163,40 @@ public class DataInitializer implements CommandLineRunner {
             }
         } catch (Exception e) {
             log.error("护工账号初始化失败: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * 初始化第二名护工测试账号
+     * 账号: caregiver2
+     * 密码: caregiver123
+     */
+    private void initSecondCaregiverAccount(Long centerId) {
+        try {
+            User existingUser = userMapper.selectOne(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<User>()
+                    .eq(User::getUsername, "caregiver2")
+            );
+
+            if (existingUser == null) {
+                User caregiverUser = new User();
+                caregiverUser.setUsername("caregiver2");
+                caregiverUser.setPassword(passwordEncoder.encode("caregiver123"));
+                caregiverUser.setRealName("护工赵六");
+                caregiverUser.setRole("caregiver");
+                caregiverUser.setCenterId(centerId);
+                caregiverUser.setStatus(1);
+                userMapper.insert(caregiverUser);
+                log.info("第二名护工测试账号创建成功: username=caregiver2, password=caregiver123");
+            } else {
+                if (existingUser.getCenterId() == null && centerId != null) {
+                    existingUser.setCenterId(centerId);
+                    userMapper.updateById(existingUser);
+                }
+                log.info("第二名护工账号已存在: username={}", existingUser.getUsername());
+            }
+        } catch (Exception e) {
+            log.error("第二名护工账号初始化失败: {}", e.getMessage());
         }
     }
 

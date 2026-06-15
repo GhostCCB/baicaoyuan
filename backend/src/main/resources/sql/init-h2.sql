@@ -275,7 +275,7 @@ INSERT INTO activity_center
   (id, name, address, contact, phone, description, elderly_count, caregiver_count, status)
 VALUES
   (1, '百草园示范养老院', '北京市百草园路 1 号', '李主任', '010-88886666',
-   '用于本地开发与管理员流程验证的示范养老机构', 2, 2, 'active');
+   '用于本地开发与管理员流程验证的示范养老机构', 3, 2, 'active');
 
 INSERT INTO sys_user
   (id, username, password, real_name, role, center_id, status)
@@ -291,41 +291,57 @@ INSERT INTO elderly
   (id, name, gender, birth_date, phone, room_number, bed_number, care_level, emergency_contact, emergency_phone, medical_history, allergies, health_status, center_id, caregiver_id, status)
 VALUES
   (1, '王奶奶', 2, DATE '1943-08-12', '13800000001', '三楼康复区', 'A-301-2', '二级护理', '王小明', '13900000001', '高血压病史，需每日晨间复测血压。', '青霉素过敏', 'normal', 1, 3, 1),
-  (2, '李爷爷', 1, DATE '1939-02-20', '13800000002', '二楼照护区', 'B-205-1', '一级护理', '李小华', '13900000002', '轻度认知障碍，午后活动需陪同。', '无已知过敏', 'attention', 1, 5, 1);
+  (2, '李爷爷', 1, DATE '1939-02-20', '13800000002', '二楼照护区', 'B-205-1', '一级护理', '李小华', '13900000002', '轻度认知障碍，午后活动需陪同。', '无已知过敏', 'attention', 1, 5, 1),
+  (3, '赵阿姨', 2, DATE '1947-11-03', '13800000003', '四楼护理区', 'C-402-1', '三级护理', '赵晓彤', '13900000003', '糖尿病史，餐前餐后需关注血糖与饮食。', '海鲜过敏', 'warning', 1, 5, 1);
 
 INSERT INTO caregiver_elderly_assignment
   (caregiver_id, elderly_id, center_id, assignment_type, status)
 VALUES
   (3, 1, 1, 'primary', 1),
   (3, 2, 1, 'shift', 1),
+  (3, 3, 1, 'backup', 1),
   (5, 2, 1, 'primary', 1),
-  (5, 1, 1, 'backup', 1);
+  (5, 1, 1, 'backup', 1),
+  (5, 3, 1, 'primary', 1);
 
 INSERT INTO family_elderly_relation
   (family_user_id, elderly_id, relation)
 VALUES
   (2, 1, '子女'),
-  (2, 2, '子女');
+  (2, 2, '子女'),
+  (2, 3, '子女');
 
 INSERT INTO activity
   (id, title, description, center_id, location, start_time, end_time, max_participants, current_participants, status)
 VALUES
-  (1, '午后太极', '舒展身体，稳定呼吸，适合多数长者参与。', 1, '一楼活动厅', TIMESTAMP '2026-06-12 13:30:00', TIMESTAMP '2026-06-12 14:30:00', 30, 12, 'upcoming'),
-  (2, '书法雅集', '练习基础笔画，分享作品。', 1, '书画室', TIMESTAMP '2026-06-13 15:00:00', TIMESTAMP '2026-06-13 16:30:00', 20, 8, 'upcoming');
+  (1, '午后太极', '舒展身体，稳定呼吸，适合多数长者参与。', 1, '一楼活动厅', TIMESTAMP '2026-06-15 13:30:00', TIMESTAMP '2026-06-15 14:30:00', 30, 2, 'upcoming'),
+  (2, '书法雅集', '练习基础笔画，分享作品。', 1, '书画室', TIMESTAMP '2026-06-16 15:00:00', TIMESTAMP '2026-06-16 16:30:00', 20, 1, 'upcoming'),
+  (3, '认知小游戏', '通过图卡、音乐和轻量问答训练记忆与专注力。', 1, '二楼认知训练室', TIMESTAMP '2026-06-15 10:30:00', TIMESTAMP '2026-06-15 11:20:00', 12, 1, 'ongoing');
+
+INSERT INTO activity_sign_in
+  (id, activity_id, elderly_id, sign_in_time, status, remark)
+VALUES
+  (1, 1, 1, TIMESTAMP '2026-06-15 09:12:00', 'registered', 'family'),
+  (2, 1, 2, TIMESTAMP '2026-06-15 13:20:00', 'signed', 'caregiver'),
+  (3, 2, 1, TIMESTAMP '2026-06-14 18:30:00', 'registered', 'family'),
+  (4, 3, 3, TIMESTAMP '2026-06-15 10:25:00', 'signed', 'caregiver');
 
 INSERT INTO caregiver_schedule
-  (caregiver_id, center_id, work_date, shift_type, status)
+  (id, caregiver_id, center_id, work_date, shift_type, sign_in_time, sign_in_status, late_minutes, sign_in_latitude, sign_in_longitude, sign_out_time, sign_out_status, early_leave_minutes, status)
 VALUES
-  (3, 1, '2026-06-12', 'day', 'scheduled'),
-  (3, 1, '2026-06-13', 'night', 'scheduled'),
-  (5, 1, '2026-06-12', 'evening', 'scheduled');
+  (1, 3, 1, '2026-06-15', 'day', NULL, NULL, 0, NULL, NULL, NULL, NULL, 0, 'scheduled'),
+  (2, 3, 1, '2026-06-16', 'night', NULL, NULL, 0, NULL, NULL, NULL, NULL, 0, 'scheduled'),
+  (3, 5, 1, '2026-06-15', 'evening', TIMESTAMP '2026-06-15 15:55:00', 'normal', 0, 39.9042, 116.4074, NULL, NULL, 0, 'working'),
+  (4, 5, 1, '2026-06-14', 'day', TIMESTAMP '2026-06-14 09:04:00', 'normal', 0, 39.9042, 116.4074, TIMESTAMP '2026-06-14 18:03:00', 'normal', 0, 'off');
 
 INSERT INTO caregiver_task
-  (caregiver_id, elderly_id, activity_id, task_type, title, description, scheduled_time, status)
+  (id, caregiver_id, elderly_id, activity_id, task_type, title, description, scheduled_time, completed_time, status, remark)
 VALUES
-  (3, 1, NULL, 'health_check', '晨间血压记录', '记录王奶奶晨间血压和心率。', TIMESTAMP '2026-06-12 09:20:00', 'pending'),
-  (3, 2, NULL, 'meal_assist', '午餐陪护观察', '关注李爷爷午餐摄入和情绪状态。', TIMESTAMP '2026-06-12 11:50:00', 'pending'),
-  (3, NULL, 1, 'activity_host', '组织午后太极', '13:30 前到一楼活动厅，组织老人签到、热身并维护现场秩序。', TIMESTAMP '2026-06-12 13:30:00', 'pending');
+  (1, 3, 1, NULL, 'health_check', '晨间血压复测', '记录王奶奶晨间血压和心率，异常时同步家属。', TIMESTAMP '2026-06-15 09:20:00', NULL, 'pending', NULL),
+  (2, 3, 2, NULL, 'meal_assist', '午餐陪护观察', '关注李爷爷午餐摄入和情绪状态。', TIMESTAMP '2026-06-15 11:50:00', NULL, 'pending', NULL),
+  (3, 3, NULL, 1, 'activity_host', '组织午后太极', '13:30 前到一楼活动厅，组织老人签到、热身并维护现场秩序。', TIMESTAMP '2026-06-15 13:30:00', NULL, 'pending', NULL),
+  (4, 5, 3, NULL, 'health_check', '餐后血糖观察', '关注赵阿姨餐后状态，记录血压和精神状态。', TIMESTAMP '2026-06-15 16:20:00', NULL, 'pending', NULL),
+  (5, 5, NULL, 3, 'activity_assist', '认知小游戏协助', '协助赵阿姨完成认知小游戏，记录参与情况。', TIMESTAMP '2026-06-15 10:30:00', TIMESTAMP '2026-06-15 11:25:00', 'completed', '已完成活动协助，赵阿姨参与积极。');
 
 INSERT INTO health_log
   (elderly_id, heart_rate, temperature, blood_pressure_high, blood_pressure_low, blood_oxygen, record_time, data_source)
@@ -343,22 +359,60 @@ VALUES
   (2, 92, 36.8, 145, 88, 96, TIMESTAMP '2026-06-08 08:00:00', 'demo'),
   (2, 96, 36.9, 146, 89, 96, TIMESTAMP '2026-06-08 14:00:00', 'demo_device'),
   (2, 91, 36.8, 140, 86, 97, TIMESTAMP '2026-06-08 20:00:00', 'demo_device'),
-  (2, 89, 36.7, 138, 84, 97, TIMESTAMP '2026-06-09 08:00:00', 'demo_device');
+  (2, 89, 36.7, 138, 84, 97, TIMESTAMP '2026-06-09 08:00:00', 'demo_device'),
+  (1, 76, 36.5, 127, 78, 98, TIMESTAMP '2026-06-15 08:00:00', 'demo_device'),
+  (1, 79, 36.6, 129, 80, 98, TIMESTAMP '2026-06-15 12:00:00', 'demo_device'),
+  (2, 93, 36.8, 144, 88, 96, TIMESTAMP '2026-06-15 08:10:00', 'demo_device'),
+  (2, 95, 36.9, 146, 90, 96, TIMESTAMP '2026-06-15 12:10:00', 'demo_device'),
+  (3, 84, 36.7, 136, 82, 97, TIMESTAMP '2026-06-15 08:20:00', 'demo_device'),
+  (3, 86, 36.8, 140, 84, 96, TIMESTAMP '2026-06-15 12:20:00', 'demo_device');
 
 INSERT INTO health_alert
-  (elderly_id, alert_type, alert_level, message, value, threshold, status)
+  (id, elderly_id, alert_type, alert_level, message, value, threshold, status, handler_id, handle_remark, handle_time)
 VALUES
-  (2, 'blood_pressure', 'warning', '李爷爷今日血压偏高，请复测并关注休息状态。', 145, 140, 'pending');
+  (1, 2, 'blood_pressure', 'warning', '李爷爷今日血压偏高，请复测并关注休息状态。', 146, 140, 'pending', NULL, NULL, NULL),
+  (2, 3, 'blood_pressure', 'warning', '赵阿姨午间血压偏高，已安排护工赵六复测。', 140, 135, 'handled', 4, '已通知护工赵六复测，并提醒晚餐低盐。', TIMESTAMP '2026-06-15 12:45:00');
+
+INSERT INTO family_alert_read
+  (family_user_id, alert_id, read_time)
+VALUES
+  (2, 2, TIMESTAMP '2026-06-15 13:00:00');
+
+INSERT INTO family_message
+  (id, elderly_id, family_user_id, receiver_user_id, target_type, content, status, create_time, update_time)
+VALUES
+  (1, 1, 2, 3, 'caregiver', '想了解王奶奶今天晨间血压复测情况，谢谢。', 'replied', TIMESTAMP '2026-06-15 09:40:00', TIMESTAMP '2026-06-15 10:10:00'),
+  (2, 1, 2, 2, 'caregiver_reply', '今天 9:20 已复测，血压 127/78，精神状态平稳。', 'sent', TIMESTAMP '2026-06-15 10:10:00', TIMESTAMP '2026-06-15 10:10:00'),
+  (3, 2, 2, 4, 'manager', '希望李爷爷下周能多参加一次康复活动。', 'replied', TIMESTAMP '2026-06-15 10:30:00', TIMESTAMP '2026-06-15 11:05:00'),
+  (4, 2, 2, 2, 'manager_reply', '已收到建议，本周排班会上会结合李爷爷血压情况安排适合的康复活动。', 'sent', TIMESTAMP '2026-06-15 11:05:00', TIMESTAMP '2026-06-15 11:05:00'),
+  (5, 3, 2, 5, 'caregiver', '赵阿姨今天血压预警后情况怎么样？', 'sent', TIMESTAMP '2026-06-15 13:10:00', TIMESTAMP '2026-06-15 13:10:00');
 
 INSERT INTO health_report
   (elderly_id, period, report_date, summary, analysis, suggestion, ai_generated, status)
 VALUES
   (1, '2026-06-01 至 2026-06-07', TIMESTAMP '2026-06-08 09:00:00',
-   '本周整体状态平稳。', '心率、体温与血氧均在正常范围内，活动参与规律。', '建议保持晨间活动和规律睡眠。', 'demo', 'generated');
+   '本周整体状态平稳。', '心率、体温与血氧均在正常范围内，活动参与规律。', '建议保持晨间活动和规律睡眠。', 'demo', 'generated'),
+  (2, '近7日健康报告', TIMESTAMP '2026-06-15 09:00:00',
+   '近7日血压有轻度偏高趋势，需要继续观察。', '心率波动在可接受范围内，收缩压多次接近预警阈值。', '建议减少高盐饮食，下午活动以舒缓康复为主。', 'demo', 'generated'),
+  (3, '近7日健康报告', TIMESTAMP '2026-06-15 09:10:00',
+   '午间指标需要关注，已产生处理记录。', '血压和血氧均有轻微波动，结合糖尿病史需加强餐后观察。', '建议护工晚班复测，并向家属同步观察结果。', 'demo', 'generated');
+
+INSERT INTO announcement
+  (id, title, content, center_id, type, publish_time, expire_time, priority, status)
+VALUES
+  (1, '百草园今日活动安排', '今日 13:30 在一楼活动厅进行午后太极，行动不便老人可由护工协助参加。', 1, 'activity', TIMESTAMP '2026-06-15 08:00:00', TIMESTAMP '2026-06-15 20:00:00', 5, 'published');
+
+INSERT INTO system_operation_log
+  (operator_id, username, role, center_id, action, resource_type, resource_id, request_method, request_path, result, description, client_ip, create_time)
+VALUES
+  (4, 'center', 'center_admin', 1, 'CREATE', 'caregiver_task', 3, 'POST', '/center/tasks', 'success', '为护工张三安排午后太极组织任务', '127.0.0.1', TIMESTAMP '2026-06-15 08:30:00'),
+  (3, 'caregiver', 'caregiver', 1, 'UPDATE', 'caregiver_schedule', 1, 'POST', '/caregiver/sign-in', 'success', '护工签到演示记录', '127.0.0.1', TIMESTAMP '2026-06-15 09:05:00'),
+  (4, 'center', 'center_admin', 1, 'UPDATE', 'health_alert', 2, 'PUT', '/center/alerts/2/handle', 'success', '处理赵阿姨血压预警', '127.0.0.1', TIMESTAMP '2026-06-15 12:45:00');
 
 INSERT INTO system_config
   (config_key, display_name, config_value, value_type, description, editable)
 VALUES
   ('platform.display_name', '平台名称', '百草园智慧养老', 'string', '后台顶部展示的平台名称', 1),
   ('alerts.default_threshold', '默认预警阈值', 'warning', 'string', '新预警的默认关注级别', 1),
-  ('dashboard.refresh_seconds', '工作台刷新间隔', '60', 'number', '管理员工作台自动刷新秒数', 1);
+  ('dashboard.refresh_seconds', '工作台刷新间隔', '60', 'number', '管理员工作台自动刷新秒数', 1),
+  ('demo.story_date', '演示故事日期', '2026-06-15', 'string', '本地演示数据围绕该日期组织', 0);

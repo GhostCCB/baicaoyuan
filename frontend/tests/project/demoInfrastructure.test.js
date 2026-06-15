@@ -40,3 +40,31 @@ test('frontend has environment files and npm test scripts', () => {
   assert.equal(packageJson.scripts.test, 'node --test "tests/**/*.test.js"')
   assert.equal(packageJson.scripts['test:watch'], 'node --test --watch "tests/**/*.test.js"')
 })
+
+test('demo seed data tells a complete cross-role care story', () => {
+  assertFile('演示流程.md')
+
+  const sql = readProjectFile('backend/src/main/resources/sql/init-h2.sql')
+  const initializer = readProjectFile('backend/src/main/java/com/baicaoyuan/config/DataInitializer.java')
+  assert.match(sql, /'caregiver2'/)
+  assert.match(sql, /'赵阿姨'/)
+  assert.match(sql, /'晨间血压复测'/)
+  assert.match(sql, /'caregiver_reply'/)
+  assert.match(sql, /'manager_reply'/)
+  assert.match(sql, /'handled'/)
+  assert.match(sql, /'activity_host'/)
+  assert.match(sql, /'activity_assist'/)
+  assert.match(sql, /'百草园今日活动安排'/)
+  assert.match(initializer, /initSecondCaregiverAccount/)
+  assert.match(initializer, /setElderlyCount\(3\)/)
+
+  const activitySignInRows = (sql.match(/INSERT INTO activity_sign_in/g) || []).length
+  assert.ok(activitySignInRows >= 1, 'demo data should include activity participation records')
+
+  const demoGuide = readProjectFile('演示流程.md')
+  assert.match(demoGuide, /admin \/ admin123/)
+  assert.match(demoGuide, /center \/ center123/)
+  assert.match(demoGuide, /caregiver \/ caregiver123/)
+  assert.match(demoGuide, /123 \/ 123/)
+  assert.match(demoGuide, /elderly \/ elderly123/)
+})
