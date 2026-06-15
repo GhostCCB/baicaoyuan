@@ -11,24 +11,26 @@
     <section class="content-section">
       <div class="current-value">
         <span class="value-label">{{ healthStatus?.name || selectedElderly?.name || '长者' }} 今日步数</span>
+        <span class="demo-pill">{{ stepSummary.sourceLabel }}</span>
         <div class="value-display">
-          <span class="value-number">--</span>
+          <span class="value-number">{{ stepSummary.value }}</span>
           <span class="value-unit">步</span>
         </div>
-        <span class="value-status normal">步数设备暂未接入</span>
+        <span class="value-status normal">{{ stepSummary.statusText }}</span>
+        <p class="step-note">{{ stepSummary.note }}</p>
       </div>
       <div class="progress-card">
         <div class="progress-item">
           <span class="progress-label">距离</span>
-          <span class="progress-value">待同步</span>
+          <span class="progress-value">{{ stepSummary.distanceText }}</span>
         </div>
         <div class="progress-item">
           <span class="progress-label">消耗热量</span>
-          <span class="progress-value">待同步</span>
+          <span class="progress-value">{{ stepSummary.caloriesText }}</span>
         </div>
         <div class="progress-item">
           <span class="progress-label">活动时长</span>
-          <span class="progress-value">待同步</span>
+          <span class="progress-value">{{ stepSummary.durationText }}</span>
         </div>
       </div>
       <div class="info-grid">
@@ -47,10 +49,13 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import AuthPrompt from '@/components/AuthPrompt.vue'
 import { useFamilyHealthStatus } from './useFamilyHealthStatus'
+import { buildStepDemoSummary } from '../familyHealthOverviewViewModel'
 
 const { isLoggedIn, loading, healthStatus, selectedElderly } = useFamilyHealthStatus()
+const stepSummary = computed(() => buildStepDemoSummary(healthStatus.value || {}))
 </script>
 
 <style scoped>
@@ -125,6 +130,19 @@ const { isLoggedIn, loading, healthStatus, selectedElderly } = useFamilyHealthSt
   gap: 0.5rem;
 }
 
+.demo-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  color: #24594c;
+  background: #e8f8ed;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .value-number {
   font-size: 4rem;
   font-weight: 700;
@@ -149,6 +167,13 @@ const { isLoggedIn, loading, healthStatus, selectedElderly } = useFamilyHealthSt
 .value-status.normal {
   background: #e8f8ed;
   color: #00b864;
+}
+
+.step-note {
+  max-width: 480px;
+  margin: 1rem auto 0;
+  color: #69727c;
+  line-height: 1.7;
 }
 
 .progress-card {

@@ -54,6 +54,27 @@
         </router-link>
       </div>
 
+      <section class="explain-panel">
+        <div class="panel-heading">
+          <div>
+            <span class="section-label">异常解释</span>
+            <h3>家属可关注的下一步</h3>
+          </div>
+          <span>{{ healthConcernAdvice.length }} 项</span>
+        </div>
+        <div class="advice-list">
+          <article
+            v-for="item in healthConcernAdvice"
+            :key="`${item.metric}-${item.title}`"
+            class="advice-item"
+            :class="`advice-item--${item.level}`"
+          >
+            <strong>{{ item.metric }} · {{ item.title }}</strong>
+            <p>{{ item.action }}</p>
+          </article>
+        </div>
+      </section>
+
       <div class="insight-grid">
         <section class="chart-container">
           <div class="panel-heading">
@@ -120,6 +141,7 @@ import {
 import { notificationLevelType, notificationTimeText } from './familyNotificationsViewModel'
 import { buildHeartRateTrendOption } from './health/trendChart'
 import {
+  buildHealthConcernAdvice,
   buildHealthMetricCards,
   filterNotificationsByElderly,
   healthDetailRoute,
@@ -140,6 +162,9 @@ const selectedElderly = computed(() =>
   elderlyList.value.find(item => item.id === selectedElderlyId.value) || null,
 )
 const healthCards = computed(() => buildHealthMetricCards(isLoggedIn.value ? healthStatus.value || {} : sampleHealthStatus))
+const healthConcernAdvice = computed(() =>
+  buildHealthConcernAdvice(isLoggedIn.value ? healthStatus.value || {} : sampleHealthStatus),
+)
 const heartRateOption = computed(() => buildHeartRateTrendOption(healthTrend.value))
 const selectedNotifications = computed(() =>
   filterNotificationsByElderly(notifications.value, selectedElderlyId.value).slice(0, 4),
@@ -390,6 +415,43 @@ async function readNotification(alert) {
 .health-status.info {
   color: #59656f;
   background: #eef2f5;
+}
+
+.explain-panel {
+  padding: 1.5rem;
+  border: 1px solid #edf1ee;
+  border-radius: 1.25rem;
+  margin-bottom: 1.25rem;
+  background: #ffffff;
+  box-shadow: 0 14px 36px rgba(23, 26, 32, 0.06);
+}
+
+.advice-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.advice-item {
+  padding: 1rem;
+  border: 1px solid #eceff2;
+  border-radius: 0.75rem;
+  background: #f8fafb;
+}
+
+.advice-item--warning {
+  border-color: #f1d2bf;
+  background: #fff8f3;
+}
+
+.advice-item strong {
+  color: #1a1a1a;
+}
+
+.advice-item p {
+  margin: 0.5rem 0 0;
+  color: #626a73;
+  line-height: 1.7;
 }
 
 .insight-grid {

@@ -71,10 +71,17 @@
                 <p class="report-card__date">{{ formatDate(report.reportDate) }}</p>
                 <h3 class="report-card__period">{{ report.period || '阶段报告' }}</h3>
               </div>
-              <span class="report-card__status">{{ formatStatus(report.status) }}</span>
+              <div class="report-card__badges">
+                <el-tag :type="reportGenerationMode(report).type">{{ reportGenerationMode(report).label }}</el-tag>
+                <span class="report-card__status">{{ formatStatus(report.status) }}</span>
+              </div>
             </div>
 
             <div class="report-card__content">
+              <section>
+                <p class="report-card__label">生成方式</p>
+                <p>{{ reportGenerationMode(report).description }}</p>
+              </section>
               <section>
                 <p class="report-card__label">摘要</p>
                 <p>{{ report.summary || '暂无摘要' }}</p>
@@ -102,6 +109,7 @@ import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { getHealthReport, getMyElderly, requestReport } from '@/api/family'
 import AuthPrompt from '@/components/AuthPrompt.vue'
+import { reportGenerationMode } from './familyHealthOverviewViewModel'
 
 const userStore = useUserStore()
 const isLoggedIn = computed(() => !!localStorage.getItem('token') || !!userStore.token)
@@ -411,6 +419,13 @@ function formatStatus(status) {
   color: #171a20;
   font-size: 13px;
   font-weight: 600;
+}
+
+.report-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .report-card__content {

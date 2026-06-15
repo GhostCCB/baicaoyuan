@@ -2,12 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+  buildHealthConcernAdvice,
   buildHealthMetricCards,
+  buildStepDemoSummary,
   bloodPressureText,
   filterNotificationsByElderly,
   healthDetailRoute,
   healthStatusText,
   latestRecordSummary,
+  reportGenerationMode,
   resolveSelectedElderlyId,
 } from '../../src/views/family/familyHealthOverviewViewModel.js'
 
@@ -70,5 +73,55 @@ test('healthDetailRoute carries the selected elderly id to detail pages', () => 
   assert.deepEqual(healthDetailRoute('/family/health/heart', null), {
     path: '/family/health/heart',
     query: {},
+  })
+})
+
+test('buildHealthConcernAdvice explains abnormal metrics with family actions', () => {
+  const advice = buildHealthConcernAdvice({
+    heartRate: 108,
+    temperature: 36.6,
+    bloodPressureHigh: 145,
+    bloodPressureLow: 92,
+    bloodOxygen: 93,
+  })
+
+  assert.deepEqual(advice.map(item => item.metric), ['心率', '血压', '血氧'])
+  assert.equal(advice[0].title, '心率偏高')
+  assert.equal(advice[1].action, '建议联系护工确认老人是否已复测，并关注是否伴随头晕、胸闷等不适。')
+  assert.equal(advice[2].level, 'warning')
+
+  const normal = buildHealthConcernAdvice({ heartRate: 76, temperature: 36.4, bloodOxygen: 98 })
+  assert.deepEqual(normal, [{
+    metric: '整体状态',
+    title: '当前指标平稳',
+    level: 'normal',
+    action: '保持日常观察，若老人主诉不适或设备长时间未同步，可联系护工确认。',
+  }])
+})
+
+test('buildStepDemoSummary labels demo steps when no device data exists', () => {
+  const demo = buildStepDemoSummary({})
+
+  assert.equal(demo.sourceLabel, '演示数据')
+  assert.equal(demo.value, '4,280')
+  assert.equal(demo.statusText, '演示数据 · 设备暂未接入')
+  assert.equal(demo.distanceText, '约 3.0 公里')
+
+  const synced = buildStepDemoSummary({ steps: 6200 })
+  assert.equal(synced.sourceLabel, '设备数据')
+  assert.equal(synced.value, '6,200')
+  assert.equal(synced.distanceText, '约 4.3 公里')
+})
+
+test('reportGenerationMode distinguishes demo reports from future AI output', () => {
+  assert.deepEqual(reportGenerationMode({}), {
+    label: 'Demo 规则生成',
+    type: 'info',
+    description: '当前报告由本地演示规则生成，用于展示报告流程；后续可替换为真实 AI 分析。',
+  })
+  assert.deepEqual(reportGenerationMode({ source: 'ai' }), {
+    label: 'AI 生成',
+    type: 'success',
+    description: '该报告来自 AI 服务分析结果。',
   })
 })
