@@ -1,72 +1,99 @@
 <template>
-  <div class="elderly-page">
-    <section class="elderly-hero">
-      <p class="eyebrow">今日活动</p>
+  <div v-loading="loading" class="activities-page">
+    <section class="page-hero">
+      <p class="eyebrow">活动协助</p>
       <h1>想参加什么活动？</h1>
-      <p>这里会展示适合您的活动。需要报名或行动不便时，可以一键请护工协助。</p>
+      <p>看到喜欢的活动，可以点击“请护工帮我参加”。护工端会收到任务，后续由护工协助您报名、到场或签到。</p>
     </section>
 
-    <section class="activity-grid">
-      <article v-for="activity in activities" :key="activity.title" class="activity-card">
-        <span class="activity-card__time">{{ activity.time }}</span>
+    <section v-if="activities.length" class="activity-grid">
+      <article v-for="activity in activities" :key="activity.id" class="activity-card">
+        <div class="activity-card__time">{{ compactDateTimeText(activity.startTime) }}</div>
         <h2>{{ activity.title }}</h2>
-        <p>{{ activity.description }}</p>
-        <div class="activity-card__meta">
-          <span>{{ activity.location }}</span>
-          <strong>{{ activity.level }}</strong>
-        </div>
-        <button type="button" @click="requestHelp(activity.title)">
-          请护工帮我参加
+        <p>{{ activity.description || '活动说明待补充，护工会在活动前为您说明。' }}</p>
+        <dl class="activity-meta">
+          <div>
+            <dt>地点</dt>
+            <dd>{{ activity.location || '地点待定' }}</dd>
+          </div>
+          <div>
+            <dt>人数</dt>
+            <dd>{{ activity.currentParticipants ?? 0 }} / {{ activity.maxParticipants || '不限' }}</dd>
+          </div>
+          <div>
+            <dt>状态</dt>
+            <dd>{{ activity.participationStatusName || '未报名' }}</dd>
+          </div>
+        </dl>
+        <button
+          type="button"
+          :disabled="activityAssistDisabled(activity) || requestingId === activity.id"
+          @click="requestAssist(activity)"
+        >
+          {{ requestingId === activity.id ? '正在通知护工...' : activityAssistActionText(activity) }}
         </button>
       </article>
     </section>
 
+    <el-empty v-else description="目前暂无可参加活动" />
+
     <section class="assist-card">
       <h2>护工协助说明</h2>
-      <p>如果您看不清、不会操作，或行动不便，可以让当班护工代您选择活动。系统后续会记录“由谁协助、何时协助、参加哪个活动”。</p>
+      <p>对于行动不便、视力不佳或不会操作的老人，活动参与应由护工协助完成。系统会把请求记录为护工任务，便于后续排班和服务追踪。</p>
     </section>
   </div>
 </template>
 
 <script setup>
+import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { getTodayActivities, requestActivityAssist } from '@/api/elderly'
+import {
+  activityAssistActionText,
+  activityAssistDisabled,
+  compactDateTimeText,
+} from './elderlyViewModel'
 
-const activities = [
-  {
-    time: '09:30',
-    title: '晨间舒展操',
-    description: '轻柔拉伸和呼吸训练，适合多数长者。',
-    location: '一楼康复区',
-    level: '低强度',
-  },
-  {
-    time: '13:30',
-    title: '午后太极',
-    description: '由护工带领热身，节奏缓慢、安全可控。',
-    location: '一楼活动厅',
-    level: '中低强度',
-  },
-  {
-    time: '15:00',
-    title: '书法雅集',
-    description: '练习基础笔画，也可以只观看和交流。',
-    location: '书画室',
-    level: '静态活动',
-  },
-]
+const loading = ref(false)
+const requestingId = ref(null)
+const activities = ref([])
 
-function requestHelp(title) {
-  ElMessage.success(`已记录协助请求：${title}`)
+onMounted(loadActivities)
+
+async function loadActivities() {
+  loading.value = true
+  try {
+    const res = await getTodayActivities()
+    activities.value = res.data || []
+  } catch (error) {
+    ElMessage.error(error.message || '活动列表加载失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function requestAssist(activity) {
+  requestingId.value = activity.id
+  try {
+    const res = await requestActivityAssist(activity.id)
+    ElMessage.success(res.data?.message || '已通知护工协助您参加活动')
+    activity.participationStatus = 'assist_requested'
+    activity.participationStatusName = '已通知护工'
+  } catch (error) {
+    ElMessage.error(error.message || '发送协助请求失败')
+  } finally {
+    requestingId.value = null
+  }
 }
 </script>
 
 <style scoped>
-.elderly-page {
+.activities-page {
   display: grid;
-  gap: 28px;
+  gap: 24px;
 }
 
-.elderly-hero,
+.page-hero,
 .assist-card,
 .activity-card {
   border-radius: 28px;
@@ -74,7 +101,8 @@ function requestHelp(title) {
   box-shadow: 0 16px 36px rgba(31, 122, 77, 0.08);
 }
 
-.elderly-hero {
+.page-hero,
+.assist-card {
   padding: clamp(28px, 5vw, 48px);
 }
 
@@ -82,31 +110,38 @@ function requestHelp(title) {
   margin: 0 0 10px;
   color: #1f7a4d;
   font-weight: 900;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
 }
 
-.elderly-hero h1 {
+.page-hero h1,
+.activity-card h2,
+.assist-card h2 {
   margin: 0;
-  font-size: clamp(2.4rem, 6vw, 4.4rem);
+  color: #172622;
+}
+
+.page-hero h1 {
+  font-size: clamp(2.4rem, 6vw, 4.2rem);
   line-height: 1.05;
 }
 
-.elderly-hero p,
+.page-hero p,
 .assist-card p,
-.activity-card p {
+.activity-card p,
+.activity-meta dd {
   color: #52615b;
   line-height: 1.8;
 }
 
 .activity-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 18px;
 }
 
 .activity-card {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   padding: 26px;
 }
 
@@ -116,17 +151,30 @@ function requestHelp(title) {
   font-weight: 900;
 }
 
-.activity-card h2,
-.assist-card h2 {
+.activity-meta {
+  display: grid;
+  gap: 10px;
   margin: 0;
-  font-size: 1.7em;
+  padding: 0;
 }
 
-.activity-card__meta {
+.activity-meta div {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  color: #52615b;
+  gap: 14px;
+  border-radius: 16px;
+  background: #f7faf8;
+  padding: 12px 14px;
+}
+
+.activity-meta dt {
+  color: #172622;
+  font-weight: 900;
+}
+
+.activity-meta dd {
+  margin: 0;
+  text-align: right;
 }
 
 .activity-card button {
@@ -140,7 +188,8 @@ function requestHelp(title) {
   cursor: pointer;
 }
 
-.assist-card {
-  padding: 28px;
+.activity-card button:disabled {
+  cursor: not-allowed;
+  background: #a9b8af;
 }
 </style>

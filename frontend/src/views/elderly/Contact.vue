@@ -1,313 +1,335 @@
 <template>
-  <div class="contact-container">
-    <div class="contact-header">
-      <h1 class="page-title">联系护工</h1>
-      <p class="page-subtitle">如需帮助，请随时联系我们</p>
-    </div>
+  <div v-loading="loading" class="contact-page">
+    <section class="page-hero">
+      <p class="eyebrow">联系护工</p>
+      <h1>需要帮助时，请直接告诉护工</h1>
+      <p>一般需求可以留言，紧急情况请使用红色求助按钮。系统会把求助记录为护工任务。</p>
+    </section>
 
-    <!-- SOS按钮 -->
-    <section class="sos-section">
-      <button class="sos-button" @click="showSOSDialog = true">
-        <span class="sos-icon">🆘</span>
-        <span class="sos-text">紧急求助</span>
+    <section class="sos-card">
+      <button type="button" class="sos-button" @click="showSOSDialog = true">
+        <strong>紧急求助</strong>
+        <span>点击后通知护工</span>
       </button>
-      <p class="sos-hint">点击按钮寻求紧急帮助</p>
+      <p>请在跌倒、胸闷、头晕或突发不适时使用。</p>
     </section>
 
-    <!-- 护工信息 -->
-    <section class="caregiver-section">
-      <h2 class="section-title">我的护工</h2>
-      <div class="caregiver-card">
-        <div class="caregiver-avatar">
-          <span>👩‍⚕️</span>
-        </div>
-        <div class="caregiver-info">
-          <h3 class="caregiver-name">{{ caregiver.name }}</h3>
-          <p class="caregiver-phone">电话: {{ caregiver.phone }}</p>
-          <p class="caregiver-shift">值班时间: {{ caregiver.shift }}</p>
-        </div>
-      </div>
-    </section>
+    <section class="content-grid">
+      <article class="caregiver-card">
+        <p class="eyebrow">我的护工</p>
+        <h2>{{ caregiver.name || '待确认' }}</h2>
+        <p>电话：{{ caregiver.phone || '请联系服务台' }}</p>
+        <p>值班：{{ caregiverAvailabilityText(caregiver) }}</p>
+      </article>
 
-    <!-- 快速联系 -->
-    <section class="quick-contact-section">
-      <h2 class="section-title">快速联系</h2>
-      <div class="contact-buttons">
-        <button class="contact-button" @click="callCenter">
-          <span class="contact-icon">📞</span>
-          <span>拨打中心</span>
+      <article class="message-card">
+        <p class="eyebrow">给护工留言</p>
+        <h2>写下需要帮助的事情</h2>
+        <el-input
+          v-model="messageContent"
+          type="textarea"
+          :rows="5"
+          maxlength="500"
+          show-word-limit
+          placeholder="例如：午饭后想去花园散步，请护工帮我安排。"
+        />
+        <button type="button" :disabled="sendingMessage" @click="sendMessage">
+          {{ sendingMessage ? '正在发送...' : '发送给护工' }}
         </button>
-        <button class="contact-button" @click="showMessageDialog = true">
-          <span class="contact-icon">💬</span>
-          <span>发送消息</span>
-        </button>
-      </div>
+      </article>
     </section>
 
-    <!-- SOS弹窗 -->
+    <section class="history-card">
+      <div class="history-card__header">
+        <div>
+          <p class="eyebrow">消息记录</p>
+          <h2>最近留言</h2>
+        </div>
+        <button type="button" @click="loadMessages">刷新</button>
+      </div>
+      <div v-if="messages.length" class="message-list">
+        <article v-for="message in messages" :key="message.id || message.createTime" class="message-row">
+          <div>
+            <strong>{{ message.receiverName || '护工' }}</strong>
+            <span>{{ message.content }}</span>
+          </div>
+          <small>{{ messageStatusText(message.status) }} · {{ messageTimeText(message.createTime) }}</small>
+        </article>
+      </div>
+      <el-empty v-else description="暂无留言记录" />
+    </section>
+
     <el-dialog v-model="showSOSDialog" title="紧急求助" width="90%" center>
-      <div class="sos-dialog-content">
-        <p>请选择求助类型：</p>
-        <div class="sos-options">
-          <button
-            v-for="option in sosOptions"
-            :key="option.type"
-            class="sos-option"
-            @click="sendSOS(option.type)"
-          >
-            <span class="sos-option-icon">{{ option.icon }}</span>
-            <span>{{ option.label }}</span>
-          </button>
-        </div>
+      <div class="sos-dialog">
+        <p>请选择最接近的情况，护工会收到任务提醒。</p>
+        <button
+          v-for="option in sosOptions"
+          :key="option.type"
+          type="button"
+          class="sos-option"
+          :disabled="sendingSOS"
+          @click="sendSos(option)"
+        >
+          <strong>{{ option.label }}</strong>
+          <span>{{ option.description }}</span>
+        </button>
       </div>
-    </el-dialog>
-
-    <!-- 消息弹窗 -->
-    <el-dialog v-model="showMessageDialog" title="发送消息" width="90%" center>
-      <el-input
-        v-model="messageContent"
-        type="textarea"
-        :rows="4"
-        placeholder="请输入您想发送的消息..."
-      />
-      <template #footer>
-        <el-button @click="showMessageDialog = false">取消</el-button>
-        <el-button type="primary" @click="sendMessage">发送</el-button>
-      </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { getMyCaregiver, getMyMessages, sendCaregiverMessage, sendSOS } from '@/api/elderly'
+import {
+  caregiverAvailabilityText,
+  messageStatusText,
+  messageTimeText,
+} from './elderlyViewModel'
 
+const loading = ref(false)
+const sendingMessage = ref(false)
+const sendingSOS = ref(false)
 const showSOSDialog = ref(false)
-const showMessageDialog = ref(false)
 const messageContent = ref('')
-
-const caregiver = ref({
-  name: '李护工',
-  phone: '138-0000-1234',
-  shift: '周一至周五 08:00-18:00',
-})
+const caregiver = ref({})
+const messages = ref([])
 
 const sosOptions = [
-  { type: 'emergency', label: '紧急医疗', icon: '🚑' },
-  { type: 'fall', label: '摔倒协助', icon: '🤕' },
-  { type: 'other', label: '其他帮助', icon: '🆘' },
+  { type: 'fall', label: '我摔倒了', description: '需要护工尽快到场协助。' },
+  { type: 'pain', label: '身体不舒服', description: '胸闷、头晕、疼痛或发热。' },
+  { type: 'daily', label: '需要日常帮助', description: '如行动协助、取物或其他照护。' },
 ]
 
-function sendSOS(type) {
-  showSOSDialog.value = false
-  ElMessage.success('求助信息已发送，护工正在赶来')
+onMounted(loadContact)
+
+async function loadContact() {
+  loading.value = true
+  try {
+    const [caregiverRes, messagesRes] = await Promise.all([
+      getMyCaregiver(),
+      getMyMessages(),
+    ])
+    caregiver.value = caregiverRes.data || {}
+    messages.value = messagesRes.data || []
+  } catch (error) {
+    ElMessage.error(error.message || '联系信息加载失败')
+  } finally {
+    loading.value = false
+  }
 }
 
-function callCenter() {
-  ElMessage.info('正在拨打中心电话...')
+async function loadMessages() {
+  try {
+    const res = await getMyMessages()
+    messages.value = res.data || []
+  } catch (error) {
+    ElMessage.error(error.message || '消息记录加载失败')
+  }
 }
 
-function sendMessage() {
-  if (!messageContent.value.trim()) {
-    ElMessage.warning('请输入消息内容')
+async function sendMessage() {
+  const content = messageContent.value.trim()
+  if (!content) {
+    ElMessage.warning('请先输入要告诉护工的内容')
     return
   }
-  showMessageDialog.value = false
-  messageContent.value = ''
-  ElMessage.success('消息已发送')
+
+  sendingMessage.value = true
+  try {
+    await sendCaregiverMessage(content)
+    ElMessage.success('消息已发送给护工')
+    messageContent.value = ''
+    await loadMessages()
+  } catch (error) {
+    ElMessage.error(error.message || '消息发送失败')
+  } finally {
+    sendingMessage.value = false
+  }
+}
+
+async function sendSos(option) {
+  sendingSOS.value = true
+  try {
+    const res = await sendSOS(option.type, option.description)
+    ElMessage.success(res.data?.message || '已通知护工')
+    showSOSDialog.value = false
+  } catch (error) {
+    ElMessage.error(error.message || '求助发送失败')
+  } finally {
+    sendingSOS.value = false
+  }
 }
 </script>
 
 <style scoped>
-.contact-container {
-  padding: 64px 2rem 2rem;
-  max-width: 600px;
-  margin: 0 auto;
+.contact-page {
+  display: grid;
+  gap: 24px;
 }
 
-.contact-header {
-  text-align: center;
-  padding: 2rem 0;
+.page-hero,
+.sos-card,
+.caregiver-card,
+.message-card,
+.history-card {
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: 0 16px 36px rgba(31, 122, 77, 0.08);
 }
 
-.page-title {
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: #171717;
+.page-hero,
+.sos-card,
+.caregiver-card,
+.message-card,
+.history-card {
+  padding: clamp(26px, 5vw, 46px);
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: #1f7a4d;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+}
+
+.page-hero h1,
+.caregiver-card h2,
+.message-card h2,
+.history-card h2 {
   margin: 0;
+  color: #172622;
 }
 
-.page-subtitle {
-  font-size: 1.125rem;
-  color: #737373;
-  margin: 0.5rem 0 0;
+.page-hero h1 {
+  font-size: clamp(2.3rem, 6vw, 4rem);
 }
 
-.sos-section {
+.page-hero p,
+.sos-card p,
+.caregiver-card p,
+.message-row span,
+.message-row small,
+.sos-dialog p,
+.sos-option span {
+  color: #52615b;
+  line-height: 1.8;
+}
+
+.sos-card {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
   text-align: center;
-  padding: 2rem 0;
-  margin-bottom: 2rem;
 }
 
 .sos-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 180px;
-  height: 180px;
-  background: #DC2626;
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: transform 0.3s;
-}
-
-.sos-button:hover {
-  transform: scale(1.05);
-}
-
-.sos-icon {
-  font-size: 3rem;
-}
-
-.sos-text {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #ffffff;
-  margin-top: 0.5rem;
-}
-
-.sos-hint {
-  font-size: 1rem;
-  color: #737373;
-  margin-top: 1rem;
-}
-
-.section-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #171717;
-  margin: 0 0 1rem;
-}
-
-.caregiver-section {
-  margin-bottom: 2rem;
-}
-
-.caregiver-card {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  padding: 1.5rem;
-  background: #ffffff;
-  border-radius: 1rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.caregiver-avatar {
-  width: 80px;
-  height: 80px;
-  background: #E0F2FE;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2.5rem;
-}
-
-.caregiver-name {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: #171717;
-  margin: 0;
-}
-
-.caregiver-phone,
-.caregiver-shift {
-  font-size: 1rem;
-  color: #737373;
-  margin: 0.5rem 0 0;
-}
-
-.quick-contact-section {
-  margin-bottom: 2rem;
-}
-
-.contact-buttons {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
-}
-
-.contact-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 1.5rem;
-  background: #ffffff;
-  border: 2px solid #E5E5E5;
-  border-radius: 1rem;
+  place-items: center;
+  width: min(280px, 80vw);
+  min-height: 160px;
+  border: 0;
+  border-radius: 36px;
+  background: #c61b1b;
+  color: #ffffff;
+  font: inherit;
   cursor: pointer;
-  transition: all 0.3s;
 }
 
-.contact-button:hover {
-  border-color: #0051FF;
-  background: #F0F7FF;
+.sos-button strong {
+  font-size: 2em;
 }
 
-.contact-icon {
-  font-size: 2rem;
+.sos-button span {
+  margin-top: 6px;
+  font-weight: 900;
 }
 
-.contact-button span:last-child {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #171717;
+.content-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 18px;
 }
 
-.sos-dialog-content {
-  text-align: center;
+.caregiver-card,
+.message-card {
+  display: grid;
+  gap: 14px;
 }
 
-.sos-dialog-content p {
-  font-size: 1.125rem;
-  color: #171717;
-  margin-bottom: 1.5rem;
+.message-card button,
+.history-card__header button,
+.sos-option {
+  min-height: 54px;
+  border: 0;
+  border-radius: 18px;
+  background: #1f7a4d;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
 }
 
-.sos-options {
+.message-card button:disabled,
+.sos-option:disabled {
+  cursor: not-allowed;
+  background: #a9b8af;
+}
+
+.history-card__header {
   display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.history-card__header button {
+  padding: 0 20px;
+}
+
+.message-list,
+.sos-dialog {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.message-row {
+  display: grid;
+  gap: 8px;
+  border-radius: 20px;
+  background: #f7faf8;
+  padding: 18px;
+}
+
+.message-row div {
+  display: grid;
+  gap: 6px;
+}
+
+.message-row strong {
+  color: #172622;
 }
 
 .sos-option {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.5rem;
-  background: #ffffff;
-  border: 2px solid #E5E5E5;
-  border-radius: 1rem;
-  cursor: pointer;
-  transition: all 0.3s;
+  display: grid;
+  gap: 4px;
+  padding: 18px;
+  text-align: left;
 }
 
-.sos-option:hover {
-  border-color: #DC2626;
-  background: #FEF2F2;
+.sos-option span {
+  color: rgba(255, 255, 255, 0.9);
 }
 
-.sos-option-icon {
-  font-size: 2rem;
-}
+@media (max-width: 760px) {
+  .content-grid {
+    grid-template-columns: 1fr;
+  }
 
-.sos-option span:last-child {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: #171717;
+  .history-card__header {
+    flex-direction: column;
+  }
 }
 </style>

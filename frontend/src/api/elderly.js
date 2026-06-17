@@ -1,6 +1,16 @@
 import request from '@/utils/request'
 
 /**
+ * 获取当前老人档案
+ */
+export function getMyProfile() {
+  return request({
+    url: '/elderly/profile',
+    method: 'get',
+  })
+}
+
+/**
  * 获取今日活动
  */
 export function getTodayActivities() {
@@ -28,6 +38,17 @@ export function getActivity(id) {
 export function signIn(id) {
   return request({
     url: `/elderly/activities/${id}/sign-in`,
+    method: 'post',
+  })
+}
+
+/**
+ * 请求护工协助参加活动
+ * @param {number} id
+ */
+export function requestActivityAssist(id) {
+  return request({
+    url: `/elderly/activities/${id}/assist-request`,
     method: 'post',
   })
 }
@@ -83,6 +104,18 @@ export function getMyMessages() {
   return request({
     url: '/elderly/messages',
     method: 'get',
+  })
+}
+
+/**
+ * 给护工发送消息
+ * @param {string} content
+ */
+export function sendCaregiverMessage(content) {
+  return request({
+    url: '/elderly/messages',
+    method: 'post',
+    data: { content },
   })
 }
 

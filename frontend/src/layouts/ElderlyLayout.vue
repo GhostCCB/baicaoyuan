@@ -13,13 +13,23 @@
       </nav>
 
       <div class="elderly-layout__tools" aria-label="辅助功能">
-        <button type="button" @click="largeText = !largeText">
+        <button
+          type="button"
+          :aria-pressed="largeText"
+          aria-label="切换大字模式"
+          @click="largeText = !largeText"
+        >
           {{ largeText ? '标准字' : '大字' }}
         </button>
-        <button type="button" @click="highContrast = !highContrast">
+        <button
+          type="button"
+          :aria-pressed="highContrast"
+          aria-label="切换高对比模式"
+          @click="highContrast = !highContrast"
+        >
           {{ highContrast ? '柔和色' : '高对比' }}
         </button>
-        <button type="button" @click="readCurrentPage">朗读</button>
+        <button type="button" aria-label="朗读当前页面内容" @click="readCurrentPage">朗读</button>
       </div>
     </header>
 

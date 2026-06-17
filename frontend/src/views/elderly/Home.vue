@@ -1,301 +1,313 @@
 <template>
-  <div class="tesla-elderly-home">
-    <!-- Section 1: 全屏Hero -->
-    <section class="tesla-section">
-      <div class="tesla-section-bg bg-hero-elderly"></div>
-      <div class="tesla-section-content">
-        <h1 class="tesla-title">百草园</h1>
-        <p class="tesla-subtitle">让每一位长者都拥有温暖幸福的晚年</p>
-        <div class="tesla-buttons">
-          <router-link to="/elderly/health" class="tesla-btn tesla-btn--primary">查看今日状态</router-link>
-          <a href="#features" class="tesla-btn tesla-btn--secondary">了解更多</a>
-        </div>
+  <div v-loading="loading" class="elderly-home">
+    <section class="hero-card">
+      <p class="eyebrow">老人端首页</p>
+      <h1>{{ greeting }}</h1>
+      <p class="hero-card__subtitle">
+        今天的健康、活动和护工联系方式都在这里。看不清时可以打开顶部“大字 / 高对比 / 朗读”。
+      </p>
+      <div class="hero-card__actions">
+        <router-link to="/elderly/health">查看健康</router-link>
+        <router-link to="/elderly/contact">联系护工</router-link>
       </div>
     </section>
 
-    <!-- Section 2: 智慧健康 -->
-    <section class="tesla-section">
-      <div class="tesla-section-bg bg-health"></div>
-      <div class="tesla-section-content">
-        <h2 class="tesla-title">智慧健康监测</h2>
-        <p class="tesla-subtitle">24小时实时守护，异常预警即时通知</p>
-        <div class="tesla-buttons">
-          <router-link to="/elderly/health" class="tesla-btn tesla-btn--primary">查看健康</router-link>
-          <router-link to="/login" class="tesla-btn tesla-btn--secondary">预约体验</router-link>
-        </div>
-      </div>
+    <section class="stats-grid" aria-label="今日概览">
+      <article v-for="item in stats" :key="item.label" class="stat-card">
+        <span>{{ item.label }}</span>
+        <strong>{{ item.value }}</strong>
+      </article>
     </section>
 
-    <!-- Section 3: 丰富活动 -->
-    <section class="tesla-section">
-      <div class="tesla-section-bg bg-activity"></div>
-      <div class="tesla-section-content">
-        <h2 class="tesla-title">精彩活动</h2>
-        <p class="tesla-subtitle">太极拳、书法、棋牌，让每一天都充实快乐</p>
-        <div class="tesla-buttons">
-          <router-link to="/elderly/activities" class="tesla-btn tesla-btn--primary">参与活动</router-link>
-          <a href="#stats" class="tesla-btn tesla-btn--secondary">查看统计</a>
+    <section class="content-grid">
+      <article class="panel-card">
+        <div class="panel-card__header">
+          <div>
+            <p class="eyebrow">健康状态</p>
+            <h2>{{ healthStatusText(health.status) }}</h2>
+          </div>
+          <el-tag :type="healthStatusType(health.status)" size="large">
+            {{ latestRecordText }}
+          </el-tag>
         </div>
-      </div>
+        <p class="panel-card__body">{{ healthAdvice }}</p>
+        <router-link class="panel-link" to="/elderly/health">打开健康页</router-link>
+      </article>
+
+      <article class="panel-card">
+        <div class="panel-card__header">
+          <div>
+            <p class="eyebrow">我的护工</p>
+            <h2>{{ caregiver.name || profile.caregiverName || '待确认' }}</h2>
+          </div>
+        </div>
+        <p class="panel-card__body">
+          {{ caregiverAvailabilityText(caregiver) }}
+        </p>
+        <p class="panel-card__meta">电话：{{ caregiver.phone || '请联系服务台' }}</p>
+        <router-link class="panel-link" to="/elderly/contact">发消息或求助</router-link>
+      </article>
     </section>
 
-    <!-- Section 4: 家属关怀 -->
-    <section class="tesla-section">
-      <div class="tesla-section-bg bg-care"></div>
-      <div class="tesla-section-content">
-        <h2 class="tesla-title">家属安心</h2>
-        <p class="tesla-subtitle">随时了解老人动态，远程关怀不受距离限制</p>
-        <div class="tesla-buttons">
-          <router-link to="/family" class="tesla-btn tesla-btn--primary">家属入口</router-link>
-          <router-link to="/elderly/companion" class="tesla-btn tesla-btn--secondary">AI陪伴</router-link>
+    <section class="list-card">
+      <div class="list-card__header">
+        <div>
+          <p class="eyebrow">可参加活动</p>
+          <h2>今天适合您的活动</h2>
         </div>
+        <router-link to="/elderly/activities">查看全部</router-link>
       </div>
+      <div v-if="activities.length" class="activity-list">
+        <article v-for="activity in activities.slice(0, 3)" :key="activity.id" class="activity-row">
+          <div>
+            <strong>{{ activity.title }}</strong>
+            <span>{{ compactDateTimeText(activity.startTime) }} · {{ activity.location || '地点待定' }}</span>
+          </div>
+          <el-tag size="large">{{ activity.participationStatusName || '未报名' }}</el-tag>
+        </article>
+      </div>
+      <el-empty v-else description="暂时没有可参加活动" />
     </section>
 
-    <!-- Section 5: 联系我们 / CTA -->
-    <section class="tesla-section" id="stats">
-      <div class="tesla-section-bg bg-cta"></div>
-      <div class="tesla-section-content">
-        <h2 class="tesla-title">开启幸福晚年</h2>
-        <p class="tesla-subtitle">欢迎来到百草园，开启温馨舒适的新生活</p>
-        <div class="tesla-buttons">
-          <router-link to="/login" class="tesla-btn tesla-btn--primary">预约参观</router-link>
-          <router-link to="/elderly/contact" class="tesla-btn tesla-btn--secondary">联系我们</router-link>
+    <section class="list-card">
+      <div class="list-card__header">
+        <div>
+          <p class="eyebrow">通知公告</p>
+          <h2>机构提醒</h2>
         </div>
       </div>
-    </section>
-
-    <!-- 底部数据统计条 -->
-    <section class="tesla-stats-bar" id="features">
-      <div class="tesla-stats-container">
-        <div class="tesla-stat-item">
-          <span class="tesla-stat-number">500+</span>
-          <span class="tesla-stat-label">服务长者</span>
-        </div>
-        <div class="tesla-stat-divider"></div>
-        <div class="tesla-stat-item">
-          <span class="tesla-stat-number">24/7</span>
-          <span class="tesla-stat-label">健康监护</span>
-        </div>
-        <div class="tesla-stat-divider"></div>
-        <div class="tesla-stat-item">
-          <span class="tesla-stat-number">100+</span>
-          <span class="tesla-stat-label">精彩活动</span>
-        </div>
+      <div v-if="announcements.length" class="announcement-list">
+        <article v-for="item in announcements.slice(0, 3)" :key="item.id" class="announcement-row">
+          <strong>{{ item.title }}</strong>
+          <span>{{ item.content }}</span>
+        </article>
       </div>
+      <el-empty v-else description="暂无新的公告" />
     </section>
   </div>
 </template>
 
 <script setup>
-// Tesla风格老人首页 - 纯静态展示，无需数据请求
+import { computed, onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import {
+  getAnnouncements,
+  getMyCaregiver,
+  getMyProfile,
+  getRealtimeHealth,
+  getTodayActivities,
+} from '@/api/elderly'
+import {
+  buildElderlyHomeStats,
+  caregiverAvailabilityText,
+  compactDateTimeText,
+  healthAdviceText,
+  healthStatusText,
+  healthStatusType,
+} from './elderlyViewModel'
+
+const loading = ref(false)
+const profile = ref({})
+const health = ref({})
+const activities = ref([])
+const caregiver = ref({})
+const announcements = ref([])
+
+const greeting = computed(() => {
+  const name = profile.value.name || '您好'
+  return `${name}，今天也要安心生活`
+})
+
+const stats = computed(() => buildElderlyHomeStats(profile.value, health.value, activities.value))
+const healthAdvice = computed(() => healthAdviceText(health.value))
+const latestRecordText = computed(() => health.value.recordTime ? '已同步' : '待同步')
+
+onMounted(loadHome)
+
+async function loadHome() {
+  loading.value = true
+  try {
+    const [profileRes, healthRes, activitiesRes, caregiverRes, announcementsRes] = await Promise.all([
+      getMyProfile(),
+      getRealtimeHealth(),
+      getTodayActivities(),
+      getMyCaregiver(),
+      getAnnouncements(),
+    ])
+    profile.value = profileRes.data || {}
+    health.value = healthRes.data || {}
+    activities.value = activitiesRes.data || []
+    caregiver.value = caregiverRes.data || {}
+    announcements.value = announcementsRes.data || []
+  } catch (error) {
+    ElMessage.error(error.message || '老人端数据加载失败')
+  } finally {
+    loading.value = false
+  }
+}
 </script>
 
 <style scoped>
-/* Tesla风格首页 - 100vh全屏布局 */
-
-.tesla-elderly-home {
-  width: 100%;
-  overflow-x: hidden;
+.elderly-home {
+  display: grid;
+  gap: 24px;
 }
 
-/* ============================================
-   全屏Section通用样式
-   ============================================ */
-.tesla-section {
-  position: relative;
-  height: 100vh;
-  min-height: 600px;
+.hero-card,
+.stat-card,
+.panel-card,
+.list-card {
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: 0 16px 36px rgba(31, 122, 77, 0.08);
+}
+
+.hero-card {
+  padding: clamp(30px, 5vw, 54px);
+  background: linear-gradient(135deg, #e8f7ef, #ffffff);
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: #1f7a4d;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+}
+
+.hero-card h1,
+.panel-card h2,
+.list-card h2 {
+  margin: 0;
+  color: #172622;
+}
+
+.hero-card h1 {
+  font-size: clamp(2.4rem, 6vw, 4.2rem);
+  line-height: 1.05;
+}
+
+.hero-card__subtitle,
+.panel-card__body,
+.panel-card__meta,
+.activity-row span,
+.announcement-row span {
+  color: #52615b;
+  line-height: 1.8;
+}
+
+.hero-card__subtitle {
+  max-width: 720px;
+  font-size: 1.15em;
+}
+
+.hero-card__actions {
   display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 5rem;
-  overflow: hidden;
-}
-
-.tesla-section-bg {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-  z-index: 0;
-}
-
-/* 背景渐变占位（实际项目替换为高清产品摄影图） */
-.bg-hero-elderly {
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-}
-
-.bg-health {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-}
-
-.bg-activity {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-}
-
-.bg-care {
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-}
-
-.bg-cta {
-  background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
-}
-
-/* ============================================
-   内容区
-   ============================================ */
-.tesla-section-content {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-  padding: 0 2rem;
-  max-width: 600px;
-}
-
-/* 大标题 */
-.tesla-title {
-  font-size: clamp(2.5rem, 6vw, 4rem);
-  font-weight: 600;
-  color: #FFFFFF;
-  letter-spacing: -0.02em;
-  margin-bottom: 0.75rem;
-  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
-}
-
-/* 副标题 */
-.tesla-subtitle {
-  font-size: clamp(0.875rem, 2vw, 1.125rem);
-  color: rgba(255, 255, 255, 0.8);
-  margin-bottom: 2rem;
-  font-weight: 400;
-}
-
-/* ============================================
-   按钮组
-   ============================================ */
-.tesla-buttons {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
   flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 28px;
 }
 
-/* 主按钮（白底深色字） */
-.tesla-btn--primary {
-  display: inline-block;
-  padding: 0.75rem 2.5rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #000000;
-  background: #FFFFFF;
-  border-radius: 0.25rem;
+.hero-card__actions a,
+.panel-link,
+.list-card__header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: #1f7a4d;
+  color: #ffffff;
+  font-weight: 900;
   text-decoration: none;
-  border: none;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  min-width: 140px;
 }
 
-.tesla-btn--primary:hover {
-  background: rgba(255, 255, 255, 0.9);
-  transform: scale(1.02);
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
 }
 
-/* 次要按钮（半透明白框） */
-.tesla-btn--secondary {
-  display: inline-block;
-  padding: 0.75rem 2.5rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #FFFFFF;
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 0.25rem;
-  text-decoration: none;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  cursor: pointer;
-  transition: all 0.3s ease;
-  min-width: 140px;
+.stat-card {
+  display: grid;
+  gap: 8px;
+  padding: 24px;
 }
 
-.tesla-btn--secondary:hover {
-  background: rgba(255, 255, 255, 0.25);
-  border-color: rgba(255, 255, 255, 0.6);
-  transform: scale(1.02);
+.stat-card span {
+  color: #52615b;
+  font-weight: 800;
 }
 
-/* ============================================
-   底部统计条
-   ============================================ */
-.tesla-stats-bar {
-  background: #f5f5f5;
-  padding: 5rem 2rem;
+.stat-card strong {
+  color: #172622;
+  font-size: 1.8em;
 }
 
-.tesla-stats-container {
+.content-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.panel-card,
+.list-card {
+  padding: 26px;
+}
+
+.panel-card__header,
+.list-card__header,
+.activity-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 4rem;
-  max-width: 1000px;
-  margin: 0 auto;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 18px;
 }
 
-.tesla-stat-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
+.panel-card__body {
+  min-height: 64px;
+  margin: 18px 0;
 }
 
-.tesla-stat-number {
-  font-size: clamp(2.5rem, 6vw, 4rem);
-  font-weight: 600;
-  color: #171717;
-  letter-spacing: -0.02em;
+.panel-card__meta {
+  margin: 0 0 18px;
 }
 
-.tesla-stat-label {
-  font-size: 0.875rem;
-  color: #737373;
-  margin-top: 0.5rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+.activity-list,
+.announcement-list {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
 }
 
-.tesla-stat-divider {
-  width: 1px;
-  height: 60px;
-  background: #e5e5e5;
+.activity-row,
+.announcement-row {
+  border-radius: 20px;
+  background: #f7faf8;
+  padding: 18px;
 }
 
-/* ============================================
-   响应式适配
-   ============================================ */
-@media (max-width: 768px) {
-  .tesla-section {
-    padding-bottom: 4rem;
+.activity-row div,
+.announcement-row {
+  display: grid;
+  gap: 6px;
+}
+
+.announcement-row strong,
+.activity-row strong {
+  color: #172622;
+  font-size: 1.12em;
+}
+
+@media (max-width: 760px) {
+  .content-grid {
+    grid-template-columns: 1fr;
   }
 
-  .tesla-buttons {
+  .panel-card__header,
+  .list-card__header,
+  .activity-row {
+    align-items: flex-start;
     flex-direction: column;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  .tesla-btn--primary,
-  .tesla-btn--secondary {
-    width: 100%;
-    max-width: 280px;
-  }
-
-  .tesla-stats-container {
-    gap: 2rem;
-  }
-
-  .tesla-stat-divider {
-    display: none;
   }
 }
 </style>

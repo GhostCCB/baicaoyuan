@@ -13,7 +13,11 @@ import com.baicaoyuan.mapper.SystemOperationLogMapper;
 import com.baicaoyuan.mapper.UserMapper;
 import com.baicaoyuan.service.impl.SystemOperationsServiceImpl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.apache.ibatis.session.Configuration;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -46,6 +50,13 @@ class SystemOperationsServiceTest {
     @InjectMocks
     private SystemOperationsServiceImpl service;
 
+    @BeforeEach
+    void initMybatisPlusMetadata() {
+        if (TableInfoHelper.getTableInfo(SystemOperationLog.class) == null) {
+            TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new Configuration(), ""), SystemOperationLog.class);
+        }
+    }
+
     @Test
     void rejectsUnknownBusinessResource() {
         assertThrows(
@@ -76,7 +87,9 @@ class SystemOperationsServiceTest {
         ArgumentCaptor<LambdaQueryWrapper<SystemOperationLog>> wrapperCaptor =
                 ArgumentCaptor.forClass(LambdaQueryWrapper.class);
         verify(logMapper).selectPage(any(Page.class), wrapperCaptor.capture());
-        assertTrue(wrapperCaptor.getValue().getParamNameValuePairs().containsValue("failure"));
+        LambdaQueryWrapper<SystemOperationLog> wrapper = wrapperCaptor.getValue();
+        assertTrue(wrapper.getSqlSegment().contains("result"));
+        assertTrue(wrapper.getParamNameValuePairs().containsValue("failure"));
     }
 
     @Test

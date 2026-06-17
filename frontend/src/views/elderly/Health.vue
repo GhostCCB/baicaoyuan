@@ -1,64 +1,81 @@
 <template>
-  <div class="health-container">
-    <div class="health-header">
-      <h1 class="page-title">我的健康</h1>
-      <p class="page-subtitle">实时监测 · 守护健康</p>
-    </div>
-
-    <!-- 实时数据 -->
-    <section class="realtime-section">
-      <div class="health-card" v-for="item in healthItems" :key="item.label">
-        <div class="card-icon" :style="{ background: item.bg }">
-          <span class="icon">{{ item.icon }}</span>
-        </div>
-        <div class="card-content">
-          <p class="card-label">{{ item.label }}</p>
-          <p class="card-value">
-            {{ item.value }}
-            <span class="card-unit">{{ item.unit }}</span>
-          </p>
-        </div>
-      </div>
+  <div v-loading="loading" class="health-page">
+    <section class="page-hero">
+      <p class="eyebrow">我的健康</p>
+      <h1>{{ healthStatusText(realtime.status) }}</h1>
+      <p>{{ healthAdvice }}</p>
+      <el-tag :type="healthStatusType(realtime.status)" size="large">
+        {{ realtime.recordTime ? `最近同步 ${messageTimeText(realtime.recordTime)}` : '等待护工同步数据' }}
+      </el-tag>
     </section>
 
-    <!-- 趋势图表 -->
-    <section class="chart-section">
-      <h2 class="section-title">数据趋势</h2>
-      <div class="period-tabs">
-        <button
-          v-for="period in periods"
-          :key="period.value"
-          :class="['period-tab', { active: currentPeriod === period.value }]"
-          @click="currentPeriod = period.value"
-        >
-          {{ period.label }}
-        </button>
-      </div>
-      <div ref="heartRateChartRef" class="chart-container"></div>
+    <section class="metric-grid" aria-label="关键健康指标">
+      <article v-for="item in healthItems" :key="item.label" class="metric-card">
+        <span>{{ item.label }}</span>
+        <strong>{{ item.value }}</strong>
+        <small>{{ item.hint }}</small>
+      </article>
     </section>
 
-    <!-- 健康建议 -->
-    <section class="advice-section">
-      <h2 class="section-title">健康建议</h2>
-      <div class="advice-list">
-        <div v-for="advice in healthAdvice" :key="advice.title" class="advice-card">
-          <div class="advice-icon">{{ advice.icon }}</div>
-          <div class="advice-content">
-            <h3 class="advice-title">{{ advice.title }}</h3>
-            <p class="advice-text">{{ advice.text }}</p>
+    <section class="trend-card">
+      <div class="trend-card__header">
+        <div>
+          <p class="eyebrow">趋势记录</p>
+          <h2>最近健康记录</h2>
+        </div>
+        <div class="period-tabs" role="tablist" aria-label="健康趋势时间范围">
+          <button
+            v-for="period in periods"
+            :key="period.value"
+            type="button"
+            :class="{ active: currentPeriod === period.value }"
+            @click="changePeriod(period.value)"
+          >
+            {{ period.label }}
+          </button>
+        </div>
+      </div>
+
+      <div v-if="trend.length" class="trend-list">
+        <article v-for="item in trend" :key="item.id || item.recordTime" class="trend-row">
+          <div>
+            <strong>{{ messageTimeText(item.recordTime) }}</strong>
+            <span>心率 {{ item.heartRate ?? '--' }} 次/分 · 血压 {{ formatBloodPressure(item) }}</span>
           </div>
-        </div>
+          <el-tag :type="healthStatusType(item.status)">
+            {{ healthStatusText(item.status) }}
+          </el-tag>
+        </article>
       </div>
+      <el-empty v-else description="暂无健康趋势记录" />
+    </section>
+
+    <section class="notice-card">
+      <h2>温馨提醒</h2>
+      <p>如果您觉得胸闷、头晕、摔倒或明显不舒服，请不要自己处理，请立即在“求助”页面联系护工。</p>
+      <router-link to="/elderly/contact">去联系护工</router-link>
     </section>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import * as echarts from 'echarts'
+import { computed, onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { getMyHealth, getRealtimeHealth } from '@/api/elderly'
+import {
+  formatBloodOxygen,
+  formatBloodPressure,
+  healthAdviceText,
+  healthStatusText,
+  healthStatusType,
+  messageTimeText,
+  metricText,
+} from './elderlyViewModel'
 
-const heartRateChartRef = ref(null)
-const currentPeriod = ref('day')
+const loading = ref(false)
+const realtime = ref({})
+const trend = ref([])
+const currentPeriod = ref('week')
 
 const periods = [
   { label: '今日', value: 'day' },
@@ -66,205 +83,181 @@ const periods = [
   { label: '本月', value: 'month' },
 ]
 
-const healthItems = ref([
-  { label: '心率', value: '--', unit: '次/分', icon: '💓', bg: '#FEE2E2', key: 'heartRate' },
-  { label: '体温', value: '--', unit: '°C', icon: '🌡️', bg: '#E0F2FE', key: 'temperature' },
-  { label: '血氧', value: '--', unit: '%', icon: '🩸', bg: '#DCFCE7', key: 'bloodOxygen' },
-  { label: '血压', value: '--', unit: 'mmHg', icon: '📊', bg: '#FEF3C7', key: 'bloodPressure' },
+const healthAdvice = computed(() => healthAdviceText(realtime.value))
+const healthItems = computed(() => [
+  { label: '心率', value: metricText(realtime.value.heartRate, '次/分'), hint: '正常范围约 60-100 次/分' },
+  { label: '体温', value: metricText(realtime.value.temperature, '℃'), hint: '如发热请及时联系护工' },
+  { label: '血压', value: formatBloodPressure(realtime.value), hint: '关注收缩压和舒张压' },
+  { label: '血氧', value: formatBloodOxygen(realtime.value.bloodOxygen), hint: '血氧低于 95% 需关注' },
 ])
 
-const healthAdvice = ref([
-  { icon: '🚶', title: '适度运动', text: '建议每天进行30分钟的温和运动，如散步或太极拳。' },
-  { icon: '🥗', title: '均衡饮食', text: '保持低盐低脂饮食，多摄入蔬菜水果和优质蛋白。' },
-  { icon: '😴', title: '充足睡眠', text: '建议每晚保持7-8小时的睡眠时间。' },
-])
+onMounted(loadHealth)
 
-function initChart() {
-  if (!heartRateChartRef.value) return
-
-  const chart = echarts.init(heartRateChartRef.value)
-  const option = {
-    tooltip: { trigger: 'axis' },
-    xAxis: {
-      type: 'category',
-      data: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00'],
-    },
-    yAxis: {
-      type: 'value',
-      min: 50,
-      max: 100,
-    },
-    series: [{
-      data: [72, 75, 70, 73, 71, 68],
-      type: 'line',
-      smooth: true,
-      areaStyle: {
-        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-          { offset: 0, color: 'rgba(220, 38, 38, 0.3)' },
-          { offset: 1, color: 'rgba(220, 38, 38, 0.05)' },
-        ]),
-      },
-      lineStyle: { color: '#DC2626', width: 2 },
-      itemStyle: { color: '#DC2626' },
-    }],
+async function loadHealth() {
+  loading.value = true
+  try {
+    const [realtimeRes, trendRes] = await Promise.all([
+      getRealtimeHealth(),
+      getMyHealth(currentPeriod.value),
+    ])
+    realtime.value = realtimeRes.data || {}
+    trend.value = trendRes.data || []
+  } catch (error) {
+    ElMessage.error(error.message || '健康数据加载失败')
+  } finally {
+    loading.value = false
   }
-  chart.setOption(option)
 }
 
-onMounted(() => {
-  initChart()
-})
+async function changePeriod(period) {
+  currentPeriod.value = period
+  await loadHealth()
+}
 </script>
 
 <style scoped>
-.health-container {
-  padding: 64px 2rem 2rem;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.health-header {
-  text-align: center;
-  padding: 2rem 0;
-}
-
-.page-title {
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: #171717;
-  margin: 0;
-}
-
-.page-subtitle {
-  font-size: 1.125rem;
-  color: #737373;
-  margin: 0.5rem 0 0;
-}
-
-.realtime-section {
+.health-page {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
-  margin-bottom: 2rem;
+  gap: 24px;
 }
 
-.health-card {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1.25rem;
+.page-hero,
+.metric-card,
+.trend-card,
+.notice-card {
+  border-radius: 28px;
   background: #ffffff;
-  border-radius: 1rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 16px 36px rgba(31, 122, 77, 0.08);
 }
 
-.card-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.page-hero {
+  display: grid;
+  gap: 14px;
+  padding: clamp(30px, 5vw, 50px);
 }
 
-.icon {
-  font-size: 1.75rem;
-}
-
-.card-label {
-  font-size: 0.875rem;
-  color: #737373;
+.eyebrow {
   margin: 0;
+  color: #1f7a4d;
+  font-weight: 900;
+  letter-spacing: 0.14em;
 }
 
-.card-value {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #171717;
-  margin: 0.25rem 0 0;
+.page-hero h1,
+.trend-card h2,
+.notice-card h2 {
+  margin: 0;
+  color: #172622;
 }
 
-.card-unit {
-  font-size: 0.875rem;
-  font-weight: 400;
-  color: #737373;
+.page-hero h1 {
+  font-size: clamp(2.2rem, 6vw, 4rem);
 }
 
-.section-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #171717;
-  margin: 0 0 1rem;
+.page-hero p,
+.metric-card small,
+.trend-row span,
+.notice-card p {
+  color: #52615b;
+  line-height: 1.8;
 }
 
-.chart-section {
-  margin-bottom: 2rem;
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.metric-card {
+  display: grid;
+  gap: 8px;
+  padding: 26px;
+}
+
+.metric-card span {
+  color: #52615b;
+  font-weight: 900;
+}
+
+.metric-card strong {
+  color: #172622;
+  font-size: clamp(1.8rem, 5vw, 2.7rem);
+}
+
+.trend-card,
+.notice-card {
+  padding: 26px;
+}
+
+.trend-card__header {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: flex-start;
 }
 
 .period-tabs {
   display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-.period-tab {
-  padding: 0.5rem 1.5rem;
-  font-size: 1rem;
-  color: #737373;
-  background: transparent;
-  border: 2px solid #E5E5E5;
-  border-radius: 2rem;
+.period-tabs button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 2px solid #d8e8df;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #172622;
+  font: inherit;
+  font-weight: 900;
   cursor: pointer;
-  transition: all 0.3s;
 }
 
-.period-tab.active {
-  color: #0051FF;
-  border-color: #0051FF;
+.period-tabs button.active {
+  border-color: #1f7a4d;
+  background: #1f7a4d;
+  color: #ffffff;
 }
 
-.chart-container {
-  height: 250px;
-  background: #ffffff;
-  border-radius: 1rem;
-  padding: 1rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+.trend-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 22px;
 }
 
-.advice-section {
-  margin-bottom: 2rem;
-}
-
-.advice-list {
+.trend-row {
   display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  border-radius: 20px;
+  background: #f7faf8;
+  padding: 18px;
 }
 
-.advice-card {
-  display: flex;
-  gap: 1rem;
-  padding: 1.25rem;
-  background: #ffffff;
-  border-radius: 1rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+.trend-row div {
+  display: grid;
+  gap: 6px;
 }
 
-.advice-icon {
-  font-size: 2rem;
+.notice-card a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: #1f7a4d;
+  color: #ffffff;
+  font-weight: 900;
+  text-decoration: none;
 }
 
-.advice-title {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: #171717;
-  margin: 0;
-}
-
-.advice-text {
-  font-size: 1rem;
-  color: #737373;
-  margin: 0.5rem 0 0;
-  line-height: 1.5;
+@media (max-width: 760px) {
+  .trend-card__header,
+  .trend-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 </style>
