@@ -36,4 +36,8 @@ public class FamilyActivityVO {
     private String participationStatus;
 
     private String participationStatusName;
+
+    private String summary;
+
+    private String feedbackImages;
 }

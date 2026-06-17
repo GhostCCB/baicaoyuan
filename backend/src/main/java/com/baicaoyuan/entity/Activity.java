@@ -31,6 +31,10 @@ public class Activity {
 
     private String coverImage;
 
+    private String summary;
+
+    private String feedbackImages;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 

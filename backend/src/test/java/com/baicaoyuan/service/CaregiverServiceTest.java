@@ -8,7 +8,10 @@ import com.baicaoyuan.entity.CaregiverTask;
 import com.baicaoyuan.entity.Elderly;
 import com.baicaoyuan.entity.FamilyMessage;
 import com.baicaoyuan.entity.HealthLog;
+import com.baicaoyuan.entity.ActivitySignIn;
 import com.baicaoyuan.entity.User;
+import com.baicaoyuan.mapper.ActivitySignInMapper;
+import com.baicaoyuan.mapper.ActivityMapper;
 import com.baicaoyuan.exception.CustomerException;
 import com.baicaoyuan.mapper.CaregiverElderlyAssignmentMapper;
 import com.baicaoyuan.mapper.CaregiverScheduleMapper;
@@ -21,6 +24,7 @@ import com.baicaoyuan.security.CurrentUserService;
 import com.baicaoyuan.security.RoleConstants;
 import com.baicaoyuan.service.impl.CaregiverServiceImpl;
 import com.baicaoyuan.vo.FamilyMessageVO;
+import com.baicaoyuan.vo.ActivityParticipantVO;
 import com.baicaoyuan.vo.TaskVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.junit.jupiter.api.Test;
@@ -38,6 +42,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -57,6 +62,12 @@ class CaregiverServiceTest {
 
     @Mock
     private CaregiverElderlyAssignmentMapper assignmentMapper;
+
+    @Mock
+    private ActivityMapper activityMapper;
+
+    @Mock
+    private ActivitySignInMapper signInMapper;
 
     @Mock
     private ElderlyMapper elderlyMapper;
@@ -250,6 +261,36 @@ class CaregiverServiceTest {
     }
 
     @Test
+    void getActivityParticipantsForTaskReturnsParticipantsForOwnedActivityTask() {
+        when(currentUserService.requireRole(RoleConstants.CAREGIVER)).thenReturn(caregiverUser());
+        CaregiverTask task = task(10L, 3L, null, "activity_host", "pending");
+        task.setActivityId(20L);
+        when(taskMapper.selectOne(any())).thenReturn(task);
+        Page<ActivitySignIn> signInPage = new Page<>(1, 10, 1);
+        signInPage.setRecords(List.of(activitySignIn(91L, 20L, 1L, "signed")));
+        when(signInMapper.selectPage(any(), any())).thenReturn(signInPage);
+        when(elderlyMapper.selectBatchIds(List.of(1L))).thenReturn(List.of(elderly(1L, "王奶奶", "normal")));
+
+        Page<ActivityParticipantVO> result = caregiverService.getActivityParticipantsForTask(10L, new PageDTO());
+
+        assertEquals(1, result.getRecords().size());
+        ActivityParticipantVO participant = result.getRecords().get(0);
+        assertEquals(20L, participant.getActivityId());
+        assertEquals(1L, participant.getElderlyId());
+        assertEquals("王奶奶", participant.getElderlyName());
+        assertEquals("已签到", participant.getStatusName());
+    }
+
+    @Test
+    void getActivityParticipantsForTaskRejectsResidentTaskWithoutActivity() {
+        when(currentUserService.requireRole(RoleConstants.CAREGIVER)).thenReturn(caregiverUser());
+        when(taskMapper.selectOne(any())).thenReturn(task(10L, 3L, 1L, "health_check", "pending"));
+
+        assertThrows(CustomerException.class, () -> caregiverService.getActivityParticipantsForTask(10L, new PageDTO()));
+        verify(signInMapper, never()).selectPage(any(), any());
+    }
+
+    @Test
     void getFamilyMessagesReturnsMessagesForCurrentCaregiverWithNames() {
         when(currentUserService.requireRole(RoleConstants.CAREGIVER)).thenReturn(caregiverUser());
         when(familyMessageMapper.selectList(any())).thenReturn(List.of(familyMessage()));
@@ -268,6 +309,14 @@ class CaregiverServiceTest {
         assertEquals("caregiver", message.getTargetType());
         assertEquals("护工", message.getTargetName());
         assertEquals("想了解母亲今天康复训练情况。", message.getContent());
+        assertEquals("unread", message.getReadStatus());
+        assertEquals("未读", message.getReadStatusName());
+        assertEquals("pending", message.getReplyStatus());
+        assertEquals("待回复", message.getReplyStatusName());
+        assertEquals(true, message.getRequiresReply());
+        assertEquals("consultation", message.getCategory());
+        assertEquals("咨询", message.getCategoryName());
+        assertTrue(message.getAiReplyDraft().contains("王奶奶"));
     }
 
     @Test
@@ -291,6 +340,19 @@ class CaregiverServiceTest {
         verify(familyMessageMapper).updateById(originalCaptor.capture());
         assertEquals(30L, originalCaptor.getValue().getId());
         assertEquals("replied", originalCaptor.getValue().getStatus());
+    }
+
+    @Test
+    void markFamilyMessageReadUpdatesUnreadCaregiverMessage() {
+        when(currentUserService.requireRole(RoleConstants.CAREGIVER)).thenReturn(caregiverUser());
+        when(familyMessageMapper.selectOne(any())).thenReturn(familyMessage());
+
+        caregiverService.markFamilyMessageRead(30L);
+
+        var messageCaptor = org.mockito.ArgumentCaptor.forClass(FamilyMessage.class);
+        verify(familyMessageMapper).updateById(messageCaptor.capture());
+        assertEquals(30L, messageCaptor.getValue().getId());
+        assertEquals("read", messageCaptor.getValue().getStatus());
     }
 
     private User caregiverUser() {
@@ -404,5 +466,15 @@ class CaregiverServiceTest {
         message.setStatus("sent");
         message.setCreateTime(LocalDateTime.of(2026, 6, 8, 18, 0));
         return message;
+    }
+
+    private ActivitySignIn activitySignIn(Long id, Long activityId, Long elderlyId, String status) {
+        ActivitySignIn signIn = new ActivitySignIn();
+        signIn.setId(id);
+        signIn.setActivityId(activityId);
+        signIn.setElderlyId(elderlyId);
+        signIn.setStatus(status);
+        signIn.setSignInTime(LocalDateTime.of(2026, 6, 8, 14, 0));
+        return signIn;
     }
 }

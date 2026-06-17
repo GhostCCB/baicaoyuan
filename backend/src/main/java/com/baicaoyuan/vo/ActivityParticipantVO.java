@@ -32,4 +32,8 @@ public class ActivityParticipantVO {
     private LocalDateTime signInTime;
 
     private String remark;
+
+    private String activitySummary;
+
+    private String activityFeedbackImages;
 }

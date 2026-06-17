@@ -3,6 +3,7 @@ package com.baicaoyuan.service.impl;
 import com.baicaoyuan.dto.TaskDTO;
 import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.entity.Activity;
+import com.baicaoyuan.entity.ActivitySignIn;
 import com.baicaoyuan.entity.CaregiverElderlyAssignment;
 import com.baicaoyuan.entity.CaregiverSchedule;
 import com.baicaoyuan.entity.CaregiverTask;
@@ -12,6 +13,7 @@ import com.baicaoyuan.entity.HealthLog;
 import com.baicaoyuan.entity.User;
 import com.baicaoyuan.exception.CustomerException;
 import com.baicaoyuan.mapper.ActivityMapper;
+import com.baicaoyuan.mapper.ActivitySignInMapper;
 import com.baicaoyuan.mapper.CaregiverElderlyAssignmentMapper;
 import com.baicaoyuan.mapper.CaregiverScheduleMapper;
 import com.baicaoyuan.mapper.CaregiverTaskMapper;
@@ -22,7 +24,9 @@ import com.baicaoyuan.mapper.UserMapper;
 import com.baicaoyuan.security.CurrentUserService;
 import com.baicaoyuan.security.RoleConstants;
 import com.baicaoyuan.service.CaregiverService;
+import com.baicaoyuan.util.FamilyMessageViewSupport;
 import com.baicaoyuan.vo.FamilyMessageVO;
+import com.baicaoyuan.vo.ActivityParticipantVO;
 import com.baicaoyuan.vo.TaskVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -61,6 +65,9 @@ public class CaregiverServiceImpl implements CaregiverService {
 
     @Resource
     private ActivityMapper activityMapper;
+
+    @Resource
+    private ActivitySignInMapper signInMapper;
 
     @Resource
     private ElderlyMapper elderlyMapper;
@@ -117,6 +124,29 @@ public class CaregiverServiceImpl implements CaregiverService {
         CaregiverTask task = requireOwnedTask(id, caregiver.getId());
         Activity activity = task.getActivityId() == null ? null : activityMapper.selectById(task.getActivityId());
         return convertToVO(task, task.getElderlyId() == null ? null : elderlyMapper.selectById(task.getElderlyId()), activity);
+    }
+
+    @Override
+    public Page<ActivityParticipantVO> getActivityParticipantsForTask(Long taskId, PageDTO dto) {
+        User caregiver = currentUserService.requireRole(RoleConstants.CAREGIVER);
+        CaregiverTask task = requireOwnedTask(taskId, caregiver.getId());
+        if (task.getActivityId() == null) {
+            throw new CustomerException("该任务未绑定活动，无法查看活动参与者");
+        }
+
+        Page<ActivitySignIn> page = new Page<>(dto.getCurrent(), dto.getSize());
+        Page<ActivitySignIn> result = signInMapper.selectPage(page, new LambdaQueryWrapper<ActivitySignIn>()
+                .eq(ActivitySignIn::getActivityId, task.getActivityId())
+                .ne(ActivitySignIn::getStatus, "cancelled")
+                .orderByDesc(ActivitySignIn::getSignInTime));
+        List<ActivitySignIn> signIns = result.getRecords();
+        Map<Long, Elderly> elderlyById = loadParticipantElderlyById(signIns);
+
+        Page<ActivityParticipantVO> voPage = new Page<>(result.getCurrent(), result.getSize(), result.getTotal());
+        voPage.setRecords(signIns.stream()
+                .map(signIn -> convertParticipantToVO(signIn, elderlyById.get(signIn.getElderlyId())))
+                .toList());
+        return voPage;
     }
 
     @Override
@@ -312,6 +342,20 @@ public class CaregiverServiceImpl implements CaregiverService {
     }
 
     @Override
+    public void markFamilyMessageRead(Long messageId) {
+        User caregiver = currentUserService.requireRole(RoleConstants.CAREGIVER);
+        FamilyMessage message = familyMessageMapper.selectOne(new LambdaQueryWrapper<FamilyMessage>()
+                .eq(FamilyMessage::getId, messageId)
+                .eq(FamilyMessage::getReceiverUserId, caregiver.getId())
+                .eq(FamilyMessage::getTargetType, "caregiver")
+                .last("LIMIT 1"));
+        if (message == null) {
+            throw new CustomerException("消息不存在或无权操作");
+        }
+        markUnreadMessageRead(message);
+    }
+
+    @Override
     public void replyFamilyMessage(Long messageId, String content) {
         User caregiver = currentUserService.requireRole(RoleConstants.CAREGIVER);
         if (content == null || content.isBlank()) {
@@ -370,6 +414,43 @@ public class CaregiverServiceImpl implements CaregiverService {
 
         return activityMapper.selectBatchIds(activityIds).stream()
                 .collect(Collectors.toMap(Activity::getId, Function.identity()));
+    }
+
+    private Map<Long, Elderly> loadParticipantElderlyById(List<ActivitySignIn> signIns) {
+        List<Long> elderlyIds = signIns.stream()
+                .map(ActivitySignIn::getElderlyId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        if (elderlyIds.isEmpty()) {
+            return Map.of();
+        }
+
+        return elderlyMapper.selectBatchIds(elderlyIds).stream()
+                .collect(Collectors.toMap(Elderly::getId, Function.identity()));
+    }
+
+    private ActivityParticipantVO convertParticipantToVO(ActivitySignIn signIn, Elderly elderly) {
+        ActivityParticipantVO vo = new ActivityParticipantVO();
+        vo.setId(signIn.getId());
+        vo.setActivityId(signIn.getActivityId());
+        vo.setElderlyId(signIn.getElderlyId());
+        vo.setStatus(signIn.getStatus());
+        vo.setStatusName(activityParticipantStatusName(signIn.getStatus()));
+        vo.setSignInTime(signIn.getSignInTime());
+        vo.setRemark(signIn.getRemark());
+        if (elderly != null) {
+            vo.setElderlyName(elderly.getName());
+            vo.setGender(elderly.getGender());
+            vo.setRoomNumber(elderly.getRoomNumber());
+            vo.setBedNumber(elderly.getBedNumber());
+            vo.setCareLevel(elderly.getCareLevel());
+            vo.setHealthStatus(elderly.getHealthStatus());
+        } else {
+            vo.setElderlyName("老人#" + signIn.getElderlyId());
+        }
+        return vo;
     }
 
     private Map<String, Object> buildAssignedElderlyItem(Elderly elderly, User caregiver, Map<Long, String> assignmentTypeByElderlyId) {
@@ -448,7 +529,16 @@ public class CaregiverServiceImpl implements CaregiverService {
         vo.setContent(message.getContent());
         vo.setStatus(message.getStatus());
         vo.setCreateTime(message.getCreateTime());
-        return vo;
+        return FamilyMessageViewSupport.enrich(vo);
+    }
+
+    private void markUnreadMessageRead(FamilyMessage message) {
+        if (!"sent".equals(message.getStatus())) {
+            return;
+        }
+        message.setStatus("read");
+        message.setUpdateTime(now());
+        familyMessageMapper.updateById(message);
     }
 
     private CaregiverTask requireOwnedTask(Long id, Long caregiverId) {
@@ -568,6 +658,14 @@ public class CaregiverServiceImpl implements CaregiverService {
                 "cancelled", "已取消"
         );
         return mapping.getOrDefault(status, "未知状态");
+    }
+
+    private String activityParticipantStatusName(String status) {
+        return switch (status == null ? "" : status) {
+            case "registered" -> "已报名";
+            case "signed" -> "已签到";
+            default -> "未知状态";
+        };
     }
 
     private String shiftTypeName(String shiftType) {

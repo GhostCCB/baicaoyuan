@@ -25,6 +25,7 @@ import com.baicaoyuan.mapper.UserMapper;
 import com.baicaoyuan.security.CurrentUserService;
 import com.baicaoyuan.security.RoleConstants;
 import com.baicaoyuan.service.CenterManagementService;
+import com.baicaoyuan.util.FamilyMessageViewSupport;
 import com.baicaoyuan.vo.FamilyMessageVO;
 import com.baicaoyuan.vo.TaskVO;
 import com.baicaoyuan.vo.UserVO;
@@ -344,6 +345,22 @@ public class CenterManagementServiceImpl implements CenterManagementService {
     }
 
     @Override
+    public void markFamilyMessageRead(Long messageId) {
+        User manager = currentUserService.requireRole(RoleConstants.CENTER_ADMIN);
+        Long centerId = currentUserService.requireCenterId();
+        FamilyMessage message = familyMessageMapper.selectOne(new LambdaQueryWrapper<FamilyMessage>()
+                .eq(FamilyMessage::getId, messageId)
+                .eq(FamilyMessage::getReceiverUserId, manager.getId())
+                .eq(FamilyMessage::getTargetType, "manager")
+                .last("LIMIT 1"));
+        if (message == null) {
+            throw new CustomerException("消息不存在或无权操作");
+        }
+        requireElderlyInCenter(message.getElderlyId(), centerId);
+        markUnreadMessageRead(message);
+    }
+
+    @Override
     public void replyFamilyMessage(Long messageId, String content) {
         User manager = currentUserService.requireRole(RoleConstants.CENTER_ADMIN);
         Long centerId = currentUserService.requireCenterId();
@@ -505,6 +522,15 @@ public class CenterManagementServiceImpl implements CenterManagementService {
         vo.setContent(message.getContent());
         vo.setStatus(message.getStatus());
         vo.setCreateTime(message.getCreateTime());
-        return vo;
+        return FamilyMessageViewSupport.enrich(vo);
+    }
+
+    private void markUnreadMessageRead(FamilyMessage message) {
+        if (!"sent".equals(message.getStatus())) {
+            return;
+        }
+        message.setStatus("read");
+        message.setUpdateTime(LocalDateTime.now());
+        familyMessageMapper.updateById(message);
     }
 }

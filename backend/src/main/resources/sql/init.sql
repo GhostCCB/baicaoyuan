@@ -114,6 +114,8 @@ CREATE TABLE IF NOT EXISTS `activity` (
   `current_participants` INT NOT NULL DEFAULT 0,
   `status` VARCHAR(20) NOT NULL DEFAULT 'upcoming',
   `cover_image` VARCHAR(255) DEFAULT NULL,
+  `summary` TEXT,
+  `feedback_images` TEXT,
   `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP,
   `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `deleted` INT NOT NULL DEFAULT 0,

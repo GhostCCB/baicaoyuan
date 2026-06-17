@@ -111,6 +111,38 @@ export function buildHealthConcernAdvice(status = {}) {
   return concerns
 }
 
+export function buildMetricDetailState(metric, status = {}) {
+  const valueState = metricValueState(metric, status)
+  if (!valueState.hasValue) {
+    return {
+      label: '待同步',
+      level: 'info',
+      sourceLabel: '暂无设备数据',
+      sourceType: 'warning',
+      note: '当前暂无设备同步记录，页面保留空状态，接入设备后会自动显示真实数据。',
+    }
+  }
+
+  const source = metricSource(status)
+  if (valueState.warning) {
+    return {
+      label: valueState.label,
+      level: 'warning',
+      sourceLabel: source.label,
+      sourceType: source.type,
+      note: '该指标高于建议范围，建议联系护工确认是否已复测。',
+    }
+  }
+
+  return {
+    label: '正常',
+    level: 'normal',
+    sourceLabel: source.label,
+    sourceType: source.type,
+    note: '当前指标处于建议范围内，继续保持日常观察。',
+  }
+}
+
 export function buildStepDemoSummary(status = {}) {
   const steps = Number(status.steps)
   const hasDeviceData = Number.isFinite(steps) && steps >= 0
@@ -133,7 +165,7 @@ export function buildStepDemoSummary(status = {}) {
 }
 
 export function reportGenerationMode(report = {}) {
-  if (report.source === 'ai' || report.aiGenerated === true) {
+  if (report.source === 'ai' || report.aiGenerated === true || report.aiGenerated === 'ai' || report.aiGenerated === 'true') {
     return {
       label: 'AI 生成',
       type: 'success',
@@ -145,6 +177,68 @@ export function reportGenerationMode(report = {}) {
     type: 'info',
     description: '当前报告由本地演示规则生成，用于展示报告流程；后续可替换为真实 AI 分析。',
   }
+}
+
+function metricValueState(metric, status = {}) {
+  if (metric === 'heartRate') {
+    const value = Number(status.heartRate)
+    if (!Number.isFinite(value)) {
+      return { hasValue: false }
+    }
+    if (value > 100) {
+      return { hasValue: true, warning: true, label: '心率偏高' }
+    }
+    if (value < 60) {
+      return { hasValue: true, warning: true, label: '心率偏低' }
+    }
+    return { hasValue: true, warning: false }
+  }
+
+  if (metric === 'temperature') {
+    const value = Number(status.temperature)
+    if (!Number.isFinite(value)) {
+      return { hasValue: false }
+    }
+    if (value > 37.2) {
+      return { hasValue: true, warning: true, label: '体温偏高' }
+    }
+    if (value < 36.1) {
+      return { hasValue: true, warning: true, label: '体温偏低' }
+    }
+    return { hasValue: true, warning: false }
+  }
+
+  if (metric === 'bloodPressure') {
+    const high = Number(status.bloodPressureHigh)
+    const low = Number(status.bloodPressureLow)
+    if (!Number.isFinite(high) || !Number.isFinite(low)) {
+      return { hasValue: false }
+    }
+    if (high >= 140 || low >= 90) {
+      return { hasValue: true, warning: true, label: '血压偏高' }
+    }
+    return { hasValue: true, warning: false }
+  }
+
+  if (metric === 'bloodOxygen') {
+    const value = Number(status.bloodOxygen)
+    if (!Number.isFinite(value)) {
+      return { hasValue: false }
+    }
+    if (value < 95) {
+      return { hasValue: true, warning: true, label: '血氧偏低' }
+    }
+    return { hasValue: true, warning: false }
+  }
+
+  return { hasValue: false }
+}
+
+function metricSource(status = {}) {
+  if (status.dataSource === 'demo') {
+    return { label: '演示数据', type: 'info' }
+  }
+  return { label: '设备数据', type: 'success' }
 }
 
 function numericWarning(value, predicate) {

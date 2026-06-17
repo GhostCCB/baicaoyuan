@@ -22,7 +22,41 @@
           <el-option label="成功" value="success" />
           <el-option label="失败" value="failure" />
         </el-select>
+        <el-select v-model="filters.action" clearable placeholder="全部动作">
+          <el-option label="新增" value="CREATE" />
+          <el-option label="更新" value="UPDATE" />
+          <el-option label="删除" value="DELETE" />
+          <el-option label="重置密码" value="RESET_PASSWORD" />
+          <el-option label="停用账号" value="DISABLE" />
+          <el-option label="查询" value="QUERY" />
+        </el-select>
+        <el-select v-model="filters.resourceType" clearable placeholder="全部资源">
+          <el-option label="机构" value="center" />
+          <el-option label="账号" value="user" />
+          <el-option label="系统配置" value="system_config" />
+          <el-option label="护理任务" value="caregiver_task" />
+          <el-option label="健康预警" value="health_alert" />
+        </el-select>
+        <el-select v-model="filters.requestMethod" clearable placeholder="全部方法">
+          <el-option label="GET" value="GET" />
+          <el-option label="POST" value="POST" />
+          <el-option label="PUT" value="PUT" />
+          <el-option label="PATCH" value="PATCH" />
+          <el-option label="DELETE" value="DELETE" />
+        </el-select>
+        <el-select v-model="filters.riskLevel" clearable placeholder="全部风险">
+          <el-option label="高风险" value="high" />
+          <el-option label="需复核" value="review" />
+        </el-select>
         <el-input-number v-model="filters.centerId" :min="1" placeholder="机构 ID" />
+        <el-date-picker
+          v-model="filters.dateRange"
+          type="daterange"
+          range-separator="至"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          value-format="YYYY-MM-DD"
+        />
         <el-button type="primary" @click="search">查询</el-button>
         <el-button @click="reset">重置</el-button>
       </div>
@@ -65,17 +99,34 @@ import { onMounted, reactive, ref } from 'vue'
 import PageHeader from '@/components/admin/PageHeader.vue'
 import StatusTag from '@/components/admin/StatusTag.vue'
 import { getOperationLogs } from '@/api/systemOperations'
-import { operationRiskTag } from './systemOperationsViewModel'
+import { normalizeOperationLogFilters, operationRiskTag } from './systemOperationsViewModel'
 
 const records = ref([])
 const loading = ref(false)
-const filters = reactive({ keyword: '', role: '', status: '', centerId: null })
+const filters = reactive({
+  keyword: '',
+  role: '',
+  status: '',
+  centerId: null,
+  action: '',
+  resourceType: '',
+  requestMethod: '',
+  riskLevel: '',
+  dateRange: [],
+})
 const page = reactive({ current: 1, size: 10, total: 0 })
 
 async function load() {
   loading.value = true
   try {
-    const response = await getOperationLogs({ ...filters, current: page.current, size: page.size })
+    const [startDate, endDate] = filters.dateRange || []
+    const response = await getOperationLogs(normalizeOperationLogFilters({
+      ...filters,
+      startDate,
+      endDate,
+      current: page.current,
+      size: page.size,
+    }))
     records.value = response.data?.records || []
     page.total = response.data?.total || 0
   } finally {
@@ -93,6 +144,11 @@ function reset() {
   filters.role = ''
   filters.status = ''
   filters.centerId = null
+  filters.action = ''
+  filters.resourceType = ''
+  filters.requestMethod = ''
+  filters.riskLevel = ''
+  filters.dateRange = []
   search()
 }
 

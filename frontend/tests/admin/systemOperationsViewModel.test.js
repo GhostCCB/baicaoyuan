@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 
 import {
   buildHealthCards,
+  normalizeOperationLogFilters,
   operationRiskTag,
   overallHealthStatus,
   validateConfigValue,
@@ -62,10 +63,36 @@ test('operationRiskTag highlights failed and sensitive operations', () => {
   })
 })
 
+test('normalizeOperationLogFilters keeps extended audit filters compact', () => {
+  assert.deepEqual(normalizeOperationLogFilters({
+    keyword: '  admin  ',
+    role: 'admin',
+    status: '',
+    centerId: null,
+    action: 'UPDATE',
+    resourceType: 'system_config',
+    requestMethod: 'PUT',
+    riskLevel: 'review',
+    current: 2,
+    size: 20,
+  }), {
+    keyword: 'admin',
+    role: 'admin',
+    action: 'UPDATE',
+    resourceType: 'system_config',
+    requestMethod: 'PUT',
+    riskLevel: 'review',
+    current: 2,
+    size: 20,
+  })
+})
+
 test('validateConfigValue enforces editable safe configuration types', () => {
   assert.equal(validateConfigValue({ valueType: 'string' }, '   '), '配置值不能为空')
   assert.equal(validateConfigValue({ valueType: 'number' }, 'abc'), '请输入数字')
   assert.equal(validateConfigValue({ valueType: 'boolean' }, 'yes'), '请输入 true 或 false')
+  assert.equal(validateConfigValue({ valueType: 'string' }, '<script>alert(1)</script>'), '配置值不能包含脚本或 HTML 标签')
+  assert.equal(validateConfigValue({ valueType: 'string' }, 'secret=abc123'), '配置值不能包含密钥、令牌或连接串')
   assert.equal(validateConfigValue({ valueType: 'number' }, '60'), '')
   assert.equal(validateConfigValue({ valueType: 'string' }, '百草园'), '')
 })

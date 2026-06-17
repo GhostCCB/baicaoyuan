@@ -3,10 +3,12 @@ import assert from 'node:assert/strict'
 
 import {
   activityActionLabel,
+  activityFeedbackText,
   activityParticipationType,
   canCancelActivity,
   formatActivityTime,
   isActivityRegistered,
+  shouldShowActivityFeedback,
 } from '../../src/views/family/familyActivitiesViewModel.js'
 
 test('formatActivityTime formats activity start time for cards', () => {
@@ -36,4 +38,17 @@ test('activityActionLabel guides register, cancel and signed states', () => {
   assert.equal(activityActionLabel({ participationStatus: 'cancelled' }), '重新报名')
   assert.equal(activityActionLabel({ participationStatus: 'registered' }), '取消报名')
   assert.equal(activityActionLabel({ participationStatus: 'signed' }), '已签到')
+})
+
+test('activity feedback helpers show finished signed activity review', () => {
+  const activity = {
+    status: 'finished',
+    participationStatus: 'signed',
+    summary: '活动已完成，护工反馈老人参与积极。',
+  }
+
+  assert.equal(shouldShowActivityFeedback(activity), true)
+  assert.equal(activityFeedbackText(activity), '活动已完成，护工反馈老人参与积极。')
+  assert.equal(shouldShowActivityFeedback({ status: 'finished', participationStatus: 'not_registered' }), false)
+  assert.equal(activityFeedbackText({ status: 'finished' }), '活动回顾待补充')
 })

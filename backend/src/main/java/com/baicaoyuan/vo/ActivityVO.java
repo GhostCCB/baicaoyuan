@@ -30,5 +30,9 @@ public class ActivityVO {
 
     private String coverImage;
 
+    private String summary;
+
+    private String feedbackImages;
+
     private LocalDateTime createTime;
 }

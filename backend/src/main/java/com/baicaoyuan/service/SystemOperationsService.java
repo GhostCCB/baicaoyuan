@@ -16,7 +16,15 @@ public interface SystemOperationsService {
 
     Map<String, Object> getSystemHealth();
 
-    Page<SystemOperationLog> getOperationLogs(PageDTO dto, String role, Long centerId);
+    Page<SystemOperationLog> getOperationLogs(
+            PageDTO dto,
+            String role,
+            Long centerId,
+            String action,
+            String resourceType,
+            String requestMethod,
+            String riskLevel
+    );
 
     List<SystemConfig> getConfigs();
 

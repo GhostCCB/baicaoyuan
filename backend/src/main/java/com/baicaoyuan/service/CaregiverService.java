@@ -3,6 +3,7 @@ package com.baicaoyuan.service;
 import com.baicaoyuan.dto.TaskDTO;
 import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.vo.FamilyMessageVO;
+import com.baicaoyuan.vo.ActivityParticipantVO;
 import com.baicaoyuan.vo.TaskVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
@@ -14,6 +15,8 @@ public interface CaregiverService {
     Page<TaskVO> getTaskPageList(PageDTO dto);
 
     TaskVO getTaskById(Long id);
+
+    Page<ActivityParticipantVO> getActivityParticipantsForTask(Long taskId, PageDTO dto);
 
     void createTask(TaskDTO dto);
 
@@ -34,6 +37,8 @@ public interface CaregiverService {
     List<Map<String, Object>> getAssignedElderly();
 
     List<FamilyMessageVO> getFamilyMessages();
+
+    void markFamilyMessageRead(Long messageId);
 
     void replyFamilyMessage(Long messageId, String content);
 }

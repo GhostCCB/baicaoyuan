@@ -29,5 +29,21 @@ public class FamilyMessageVO {
 
     private String status;
 
+    private String readStatus;
+
+    private String readStatusName;
+
+    private String replyStatus;
+
+    private String replyStatusName;
+
+    private Boolean requiresReply;
+
+    private String category;
+
+    private String categoryName;
+
+    private String aiReplyDraft;
+
     private LocalDateTime createTime;
 }

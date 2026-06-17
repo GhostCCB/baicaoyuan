@@ -5,6 +5,7 @@ import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.dto.TaskDTO;
 import com.baicaoyuan.service.CaregiverService;
 import com.baicaoyuan.vo.FamilyMessageVO;
+import com.baicaoyuan.vo.ActivityParticipantVO;
 import com.baicaoyuan.vo.TaskVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
@@ -28,6 +29,13 @@ public class CaregiverController {
     @GetMapping("/tasks/{id}")
     public Result<TaskVO> getTaskById(@PathVariable Long id) {
         return Result.success(caregiverService.getTaskById(id));
+    }
+
+    @GetMapping("/tasks/{id}/participants")
+    public Result<com.baomidou.mybatisplus.extension.plugins.pagination.Page<ActivityParticipantVO>> getTaskActivityParticipants(
+            @PathVariable Long id,
+            PageDTO dto) {
+        return Result.success(caregiverService.getActivityParticipantsForTask(id, dto));
     }
 
     @PostMapping("/tasks")
@@ -80,6 +88,12 @@ public class CaregiverController {
     @PostMapping("/messages/{id}/reply")
     public Result<Void> replyFamilyMessage(@PathVariable Long id, @RequestBody Map<String, String> params) {
         caregiverService.replyFamilyMessage(id, params.get("content"));
+        return Result.success();
+    }
+
+    @PutMapping("/messages/{id}/read")
+    public Result<Void> markFamilyMessageRead(@PathVariable Long id) {
+        caregiverService.markFamilyMessageRead(id);
         return Result.success();
     }
 

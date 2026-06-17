@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+  buildMetricDetailState,
   buildHealthConcernAdvice,
   buildHealthMetricCards,
   buildStepDemoSummary,
@@ -99,6 +100,38 @@ test('buildHealthConcernAdvice explains abnormal metrics with family actions', (
   }])
 })
 
+test('buildMetricDetailState keeps detail pages consistent about source and abnormal values', () => {
+  assert.deepEqual(buildMetricDetailState('heartRate', {
+    heartRate: 108,
+    dataSource: 'demo',
+  }), {
+    label: '心率偏高',
+    level: 'warning',
+    sourceLabel: '演示数据',
+    sourceType: 'info',
+    note: '该指标高于建议范围，建议联系护工确认是否已复测。',
+  })
+
+  assert.deepEqual(buildMetricDetailState('temperature', {
+    temperature: 36.5,
+    dataSource: 'device',
+  }), {
+    label: '正常',
+    level: 'normal',
+    sourceLabel: '设备数据',
+    sourceType: 'success',
+    note: '当前指标处于建议范围内，继续保持日常观察。',
+  })
+
+  assert.deepEqual(buildMetricDetailState('bloodPressure', {}), {
+    label: '待同步',
+    level: 'info',
+    sourceLabel: '暂无设备数据',
+    sourceType: 'warning',
+    note: '当前暂无设备同步记录，页面保留空状态，接入设备后会自动显示真实数据。',
+  })
+})
+
 test('buildStepDemoSummary labels demo steps when no device data exists', () => {
   const demo = buildStepDemoSummary({})
 
@@ -120,6 +153,16 @@ test('reportGenerationMode distinguishes demo reports from future AI output', ()
     description: '当前报告由本地演示规则生成，用于展示报告流程；后续可替换为真实 AI 分析。',
   })
   assert.deepEqual(reportGenerationMode({ source: 'ai' }), {
+    label: 'AI 生成',
+    type: 'success',
+    description: '该报告来自 AI 服务分析结果。',
+  })
+  assert.deepEqual(reportGenerationMode({ aiGenerated: 'ai' }), {
+    label: 'AI 生成',
+    type: 'success',
+    description: '该报告来自 AI 服务分析结果。',
+  })
+  assert.deepEqual(reportGenerationMode({ aiGenerated: 'true' }), {
     label: 'AI 生成',
     type: 'success',
     description: '该报告来自 AI 服务分析结果。',

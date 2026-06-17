@@ -48,5 +48,7 @@ public interface CenterManagementService {
 
     List<FamilyMessageVO> getFamilyMessages();
 
+    void markFamilyMessageRead(Long messageId);
+
     void replyFamilyMessage(Long messageId, String content);
 }

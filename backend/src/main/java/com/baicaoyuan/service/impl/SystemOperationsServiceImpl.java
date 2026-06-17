@@ -27,8 +27,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -85,29 +89,55 @@ public class SystemOperationsServiceImpl implements SystemOperationsService {
     @Override
     public Map<String, Object> getSystemHealth() {
         Map<String, Object> result = new HashMap<>();
+        Map<String, Object> components = new LinkedHashMap<>();
+
+        components.put("application", healthComponent("UP", "Spring Boot API 已响应"));
         result.put("application", "UP");
 
         try {
             Integer database = jdbcTemplate.queryForObject("SELECT 1", Integer.class);
-            result.put("database", database != null && database == 1 ? "UP" : "DOWN");
+            String status = database != null && database == 1 ? "UP" : "DOWN";
+            result.put("database", status);
+            components.put("database", healthComponent(status, "数据库连接探测 SELECT 1"));
         } catch (Exception e) {
             result.put("database", "DOWN");
+            components.put("database", healthComponent("DOWN", "数据库连接探测失败"));
         }
 
         try {
+            if (redisTemplate.getConnectionFactory() == null) {
+                throw new IllegalStateException("Redis connection factory is not available");
+            }
             RedisConnection connection = redisTemplate.getConnectionFactory().getConnection();
             String pong = connection.ping();
             connection.close();
-            result.put("redis", "PONG".equalsIgnoreCase(pong) ? "UP" : "DOWN");
+            String status = "PONG".equalsIgnoreCase(pong) ? "UP" : "DOWN";
+            result.put("redis", status);
+            components.put("redis", healthComponent(status, "Redis PING 探测"));
         } catch (Exception e) {
             result.put("redis", "DOWN");
+            components.put("redis", healthComponent("DOWN", "Redis PING 探测失败"));
         }
+        boolean degraded = components.values().stream()
+                .map(component -> (Map<?, ?>) component)
+                .anyMatch(component -> !"UP".equals(component.get("status")));
+        result.put("overall", degraded ? "DEGRADED" : "UP");
+        result.put("degraded", degraded);
+        result.put("components", components);
         result.put("checkedAt", LocalDateTime.now());
         return result;
     }
 
     @Override
-    public Page<SystemOperationLog> getOperationLogs(PageDTO dto, String role, Long centerId) {
+    public Page<SystemOperationLog> getOperationLogs(
+            PageDTO dto,
+            String role,
+            Long centerId,
+            String action,
+            String resourceType,
+            String requestMethod,
+            String riskLevel
+    ) {
         LambdaQueryWrapper<SystemOperationLog> wrapper = new LambdaQueryWrapper<>();
         if (dto.getKeyword() != null && !dto.getKeyword().isBlank()) {
             wrapper.and(query -> query
@@ -126,6 +156,17 @@ public class SystemOperationsServiceImpl implements SystemOperationsService {
         if (dto.getStatus() != null && !dto.getStatus().isBlank()) {
             wrapper.eq(SystemOperationLog::getResult, dto.getStatus().trim());
         }
+        if (action != null && !action.isBlank()) {
+            wrapper.eq(SystemOperationLog::getAction, action.trim().toUpperCase());
+        }
+        if (resourceType != null && !resourceType.isBlank()) {
+            wrapper.eq(SystemOperationLog::getResourceType, resourceType.trim());
+        }
+        if (requestMethod != null && !requestMethod.isBlank()) {
+            wrapper.eq(SystemOperationLog::getRequestMethod, requestMethod.trim().toUpperCase());
+        }
+        applyDateRange(wrapper, dto);
+        applyRiskLevelFilter(wrapper, riskLevel);
         wrapper.orderByDesc(SystemOperationLog::getCreateTime);
         return logMapper.selectPage(new Page<>(dto.getCurrent(), dto.getSize()), wrapper);
     }
@@ -169,7 +210,78 @@ public class SystemOperationsServiceImpl implements SystemOperationsService {
                 && !("true".equalsIgnoreCase(normalized) || "false".equalsIgnoreCase(normalized))) {
             throw new CustomerException("请输入 true 或 false");
         }
+        if (containsHtmlTag(normalized)) {
+            throw new CustomerException("配置值不能包含脚本或 HTML 标签");
+        }
+        if (containsSensitiveValue(normalized)) {
+            throw new CustomerException("配置值不能包含密钥、令牌或连接串");
+        }
         return normalized;
+    }
+
+    private Map<String, Object> healthComponent(String status, String detail) {
+        return Map.of(
+                "status", status,
+                "detail", detail
+        );
+    }
+
+    private void applyDateRange(LambdaQueryWrapper<SystemOperationLog> wrapper, PageDTO dto) {
+        try {
+            if (dto.getStartDate() != null && !dto.getStartDate().isBlank()) {
+                wrapper.ge(SystemOperationLog::getCreateTime, LocalDate.parse(dto.getStartDate()).atStartOfDay());
+            }
+            if (dto.getEndDate() != null && !dto.getEndDate().isBlank()) {
+                wrapper.le(SystemOperationLog::getCreateTime, LocalDate.parse(dto.getEndDate()).atTime(LocalTime.MAX));
+            }
+        } catch (DateTimeParseException e) {
+            throw new CustomerException("日期格式不正确");
+        }
+    }
+
+    private void applyRiskLevelFilter(LambdaQueryWrapper<SystemOperationLog> wrapper, String riskLevel) {
+        if (riskLevel == null || riskLevel.isBlank()) {
+            return;
+        }
+        String normalized = riskLevel.trim().toLowerCase();
+        if ("high".equals(normalized)) {
+            wrapper.and(query -> query
+                    .in(SystemOperationLog::getResult, List.of("failure", "failed", "error"))
+                    .or()
+                    .eq(SystemOperationLog::getAction, "DELETE")
+                    .or()
+                    .eq(SystemOperationLog::getRequestMethod, "DELETE"));
+            return;
+        }
+        if ("review".equals(normalized)) {
+            wrapper.and(query -> query
+                    .in(SystemOperationLog::getAction, List.of("RESET_PASSWORD", "DISABLE"))
+                    .or()
+                    .and(write -> write
+                            .in(SystemOperationLog::getRequestMethod, List.of("POST", "PUT", "PATCH"))
+                            .and(path -> path
+                                    .likeRight(SystemOperationLog::getRequestPath, "/system/configs")
+                                    .or()
+                                    .likeRight(SystemOperationLog::getRequestPath, "/system/users")
+                                    .or()
+                                    .likeRight(SystemOperationLog::getRequestPath, "/system/centers"))));
+        }
+    }
+
+    private boolean containsHtmlTag(String value) {
+        return value.matches("(?is).*<\\s*/?\\s*[a-z][^>]*>.*");
+    }
+
+    private boolean containsSensitiveValue(String value) {
+        String lower = value.toLowerCase();
+        return lower.contains("secret=")
+                || lower.contains("password=")
+                || lower.contains("token=")
+                || lower.contains("jwt=")
+                || lower.contains("api_key=")
+                || lower.contains("apikey=")
+                || lower.contains("jdbc:")
+                || lower.contains("redis://");
     }
 
     private Page<Elderly> getResidents(PageDTO dto, Long centerId) {

@@ -62,6 +62,14 @@
         <el-table-column label="操作">
           <template #default="{ row }">
             <el-button
+              v-if="taskTargetType(row) === 'activity'"
+              size="small"
+              plain
+              @click="openParticipants(row)"
+            >
+              参与者
+            </el-button>
+            <el-button
               size="small"
               type="success"
               :disabled="row.status !== 'pending'"
@@ -84,13 +92,40 @@
         />
       </div>
     </el-card>
+
+    <el-dialog v-model="participantsVisible" :title="participantsTitle" width="760px">
+      <el-table v-loading="participantsLoading" :data="participants" empty-text="暂无报名或签到老人">
+        <el-table-column prop="elderlyName" label="老人" min-width="110" />
+        <el-table-column label="房间/床位" min-width="150">
+          <template #default="{ row }">{{ [row.roomNumber, row.bedNumber].filter(Boolean).join(' / ') || '--' }}</template>
+        </el-table-column>
+        <el-table-column prop="careLevel" label="护理等级" min-width="100">
+          <template #default="{ row }">{{ row.careLevel || '--' }}</template>
+        </el-table-column>
+        <el-table-column label="参与状态" width="110">
+          <template #default="{ row }">
+            <el-tag :type="row.status === 'signed' ? 'success' : 'info'">{{ row.statusName || row.status }}</el-tag>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div class="pagination-row">
+        <el-pagination
+          background
+          layout="prev, pager, next"
+          :current-page="participantPage"
+          :page-size="participantSize"
+          :total="participantTotal"
+          @current-change="handleParticipantPageChange"
+        />
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { completeTask, getTaskList } from '@/api/caregiver'
+import { completeTask, getTaskActivityParticipants, getTaskList } from '@/api/caregiver'
 import { formatDateTime } from '@/utils/format'
 import {
   buildActivityTaskHighlights,
@@ -105,7 +140,15 @@ const status = ref('')
 const current = ref(1)
 const size = ref(10)
 const total = ref(0)
+const participantsVisible = ref(false)
+const participantsLoading = ref(false)
+const participants = ref([])
+const selectedTask = ref(null)
+const participantPage = ref(1)
+const participantSize = ref(10)
+const participantTotal = ref(0)
 const activityHighlights = computed(() => buildActivityTaskHighlights(tasks.value, 3))
+const participantsTitle = computed(() => selectedTask.value ? `活动参与者 · ${taskTargetText(selectedTask.value)}` : '活动参与者')
 
 async function loadTasks() {
   loading.value = true
@@ -158,6 +201,35 @@ async function finishTask(row) {
       ElMessage.error(error.message || '任务完成失败')
     }
   }
+}
+
+async function openParticipants(row) {
+  selectedTask.value = row
+  participantPage.value = 1
+  participantsVisible.value = true
+  await loadParticipants()
+}
+
+async function loadParticipants() {
+  if (!selectedTask.value?.id) return
+  participantsLoading.value = true
+  try {
+    const res = await getTaskActivityParticipants(selectedTask.value.id, {
+      current: participantPage.value,
+      size: participantSize.value,
+    })
+    participants.value = res.data?.records || []
+    participantTotal.value = res.data?.total || 0
+  } catch (error) {
+    ElMessage.error(error.message || '活动参与者加载失败')
+  } finally {
+    participantsLoading.value = false
+  }
+}
+
+function handleParticipantPageChange(page) {
+  participantPage.value = page
+  loadParticipants()
 }
 
 onMounted(loadTasks)

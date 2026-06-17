@@ -2,6 +2,7 @@ package com.baicaoyuan.controller;
 
 import com.baicaoyuan.common.Result;
 import com.baicaoyuan.dto.ActivityDTO;
+import com.baicaoyuan.dto.ActivityCompletionDTO;
 import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.service.ActivityService;
 import com.baicaoyuan.vo.ActivityParticipantVO;
@@ -48,13 +49,35 @@ public class ActivityController {
     }
 
     @PostMapping("/{id}/sign-in")
-    public Result<Void> signIn(@PathVariable Long id, @RequestBody Long elderlyId) {
-        activityService.signIn(id, elderlyId);
+    public Result<Void> signIn(@PathVariable Long id, @RequestBody Object payload) {
+        activityService.signIn(id, resolveElderlyId(payload));
+        return Result.success();
+    }
+
+    @PostMapping("/{id}/complete")
+    public Result<Void> complete(@PathVariable Long id, @RequestBody ActivityCompletionDTO dto) {
+        activityService.completeActivity(id, dto);
         return Result.success();
     }
 
     @GetMapping("/{id}/participants")
     public Result<Page<ActivityParticipantVO>> getParticipants(@PathVariable Long id, PageDTO dto) {
         return Result.success(activityService.getParticipants(id, dto));
+    }
+
+    private Long resolveElderlyId(Object payload) {
+        if (payload instanceof Number number) {
+            return number.longValue();
+        }
+        if (payload instanceof java.util.Map<?, ?> map) {
+            Object value = map.get("elderlyId");
+            if (value instanceof Number number) {
+                return number.longValue();
+            }
+            if (value instanceof String text && !text.isBlank()) {
+                return Long.parseLong(text);
+            }
+        }
+        throw new com.baicaoyuan.exception.CustomerException("请选择签到老人");
     }
 }

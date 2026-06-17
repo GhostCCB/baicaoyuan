@@ -1,3 +1,10 @@
+import {
+  messageReadStatus as resolveMessageReadStatus,
+  messageReadStatusText as resolveMessageReadStatusText,
+  messageReplyStatus,
+  messageReplyStatusText,
+} from '../shared/familyMessageViewModel.js'
+
 export function messageTargetName(targetType) {
   const mapping = {
     caregiver: '联系护工',
@@ -27,4 +34,94 @@ export function messageDirectionText(message = {}) {
     return '收到管理者回复'
   }
   return `发送给 ${message.receiverName || '待分配'}`
+}
+
+export function buildFamilyMessageConversations(messages = []) {
+  const grouped = new Map()
+
+  for (const message of messages) {
+    const targetType = baseTargetType(message.targetType)
+    if (!targetType) {
+      continue
+    }
+    if (!grouped.has(targetType)) {
+      grouped.set(targetType, {
+        targetType,
+        targetName: messageTargetName(targetType),
+        counterpartName: '',
+        messages: [],
+      })
+    }
+
+    const conversation = grouped.get(targetType)
+    if (!conversation.counterpartName && !message.targetType?.endsWith('_reply')) {
+      conversation.counterpartName = message.receiverName || messageTargetName(targetType)
+    }
+    conversation.messages.push({
+      ...message,
+      timeText: messageTimeText(message.createTime),
+      directionText: messageDirectionText(message),
+      readStatus: message.readStatus || resolveMessageReadStatus(message.status),
+      readStatusText: message.readStatusName || resolveMessageReadStatusText(message.status),
+      replyStatus: message.replyStatus || messageReplyStatus(message),
+      replyStatusText: message.replyStatusName || messageReplyStatusText(message.replyStatus || messageReplyStatus(message)),
+    })
+  }
+
+  return [...grouped.values()]
+    .map(conversation => {
+      const sortedMessages = [...conversation.messages].sort((a, b) => timeValue(a.createTime) - timeValue(b.createTime))
+      const latest = sortedMessages[sortedMessages.length - 1] || {}
+      const unreadCount = sortedMessages.filter(message =>
+        message.targetType?.endsWith('_reply') && message.readStatus === 'unread',
+      ).length
+      const hasReply = sortedMessages.some(message =>
+        message.targetType?.endsWith('_reply') || message.status === 'replied',
+      )
+      return {
+        ...conversation,
+        counterpartName: conversation.counterpartName || messageTargetName(conversation.targetType),
+        messages: sortedMessages,
+        latestTimeText: messageTimeText(latest.createTime),
+        unreadCount,
+        readStatus: unreadCount > 0 ? 'unread' : 'read',
+        replyStatus: hasReply ? 'replied' : 'pending',
+        replyStatusText: hasReply ? '已回复' : '待回复',
+      }
+    })
+    .sort((a, b) => timeValue(b.messages.at(-1)?.createTime) - timeValue(a.messages.at(-1)?.createTime))
+}
+
+export function filterFamilyConversations(conversations = [], filters = {}) {
+  return conversations.filter(conversation => {
+    if (filters.readStatus && conversation.readStatus !== filters.readStatus) {
+      return false
+    }
+    if (filters.replyStatus && conversation.replyStatus !== filters.replyStatus) {
+      return false
+    }
+    return true
+  })
+}
+
+export function messageReadStatusText(status) {
+  return resolveMessageReadStatusText(status)
+}
+
+function baseTargetType(targetType) {
+  if (targetType === 'caregiver' || targetType === 'caregiver_reply') {
+    return 'caregiver'
+  }
+  if (targetType === 'manager' || targetType === 'manager_reply') {
+    return 'manager'
+  }
+  return ''
+}
+
+function timeValue(createTime) {
+  if (!createTime) {
+    return 0
+  }
+  const timestamp = new Date(createTime).getTime()
+  return Number.isNaN(timestamp) ? 0 : timestamp
 }

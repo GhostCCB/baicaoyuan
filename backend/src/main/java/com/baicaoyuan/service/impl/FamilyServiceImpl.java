@@ -25,6 +25,7 @@ import com.baicaoyuan.mapper.UserMapper;
 import com.baicaoyuan.security.CurrentUserService;
 import com.baicaoyuan.security.RoleConstants;
 import com.baicaoyuan.service.FamilyService;
+import com.baicaoyuan.util.FamilyMessageViewSupport;
 import com.baicaoyuan.vo.FamilyActivityVO;
 import com.baicaoyuan.vo.FamilyElderlyHealthVO;
 import com.baicaoyuan.vo.FamilyElderlyVO;
@@ -177,7 +178,7 @@ public class FamilyServiceImpl implements FamilyService {
         Elderly elderly = requireRelatedElderly(elderlyId);
         List<Activity> activities = activityMapper.selectList(new LambdaQueryWrapper<Activity>()
                 .eq(Activity::getCenterId, elderly.getCenterId())
-                .in(Activity::getStatus, List.of("upcoming", "ongoing"))
+                .in(Activity::getStatus, List.of("upcoming", "ongoing", "finished"))
                 .orderByAsc(Activity::getStartTime));
         if (activities.isEmpty()) {
             return List.of();
@@ -378,6 +379,23 @@ public class FamilyServiceImpl implements FamilyService {
         return convertToFamilyMessageVO(message, elderly, user, receiver);
     }
 
+    @Override
+    public void markMessageRead(Long elderlyId, Long messageId) {
+        User user = currentUserService.requireRole(RoleConstants.FAMILY);
+        requireRelatedElderly(elderlyId, user);
+        FamilyMessage message = familyMessageMapper.selectOne(new LambdaQueryWrapper<FamilyMessage>()
+                .eq(FamilyMessage::getId, messageId)
+                .eq(FamilyMessage::getElderlyId, elderlyId)
+                .eq(FamilyMessage::getFamilyUserId, user.getId())
+                .eq(FamilyMessage::getReceiverUserId, user.getId())
+                .in(FamilyMessage::getTargetType, List.of("caregiver_reply", "manager_reply"))
+                .last("LIMIT 1"));
+        if (message == null) {
+            throw new CustomerException("消息不存在或无权操作");
+        }
+        markUnreadMessageRead(message);
+    }
+
     private Elderly requireRelatedElderly(Long elderlyId) {
         User user = currentUserService.requireRole(RoleConstants.FAMILY);
         return requireRelatedElderly(elderlyId, user);
@@ -468,7 +486,16 @@ public class FamilyServiceImpl implements FamilyService {
         vo.setContent(message.getContent());
         vo.setStatus(message.getStatus());
         vo.setCreateTime(message.getCreateTime());
-        return vo;
+        return FamilyMessageViewSupport.enrich(vo);
+    }
+
+    private void markUnreadMessageRead(FamilyMessage message) {
+        if (!"sent".equals(message.getStatus())) {
+            return;
+        }
+        message.setStatus("read");
+        message.setUpdateTime(LocalDateTime.now());
+        familyMessageMapper.updateById(message);
     }
 
     private String messageTargetName(String targetType) {
@@ -531,6 +558,7 @@ public class FamilyServiceImpl implements FamilyService {
         vo.setSummary(report.getSummary());
         vo.setAnalysis(report.getAnalysis());
         vo.setSuggestion(report.getSuggestion());
+        vo.setAiGenerated(report.getAiGenerated());
         vo.setStatus(report.getStatus());
         vo.setCreateTime(report.getCreateTime());
         return vo;
@@ -626,6 +654,8 @@ public class FamilyServiceImpl implements FamilyService {
         vo.setCurrentParticipants(activity.getCurrentParticipants());
         vo.setStatus(activity.getStatus());
         vo.setCoverImage(activity.getCoverImage());
+        vo.setSummary(activity.getSummary());
+        vo.setFeedbackImages(activity.getFeedbackImages());
         vo.setElderlyId(elderly.getId());
         vo.setElderlyName(elderly.getName());
         if (participation == null) {

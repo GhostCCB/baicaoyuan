@@ -1,6 +1,7 @@
 package com.baicaoyuan.service.impl;
 
 import com.baicaoyuan.dto.ActivityDTO;
+import com.baicaoyuan.dto.ActivityCompletionDTO;
 import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.entity.Activity;
 import com.baicaoyuan.entity.ActivitySignIn;
@@ -124,27 +125,44 @@ public class ActivityServiceImpl implements ActivityService {
             throw new CustomerException("资源不存在或无权访问");
         }
 
-        LambdaQueryWrapper<ActivitySignIn> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(ActivitySignIn::getActivityId, activityId)
-                .eq(ActivitySignIn::getElderlyId, elderlyId);
-        if (signInMapper.selectCount(wrapper) > 0) {
+        ActivitySignIn existing = signInMapper.selectOne(new LambdaQueryWrapper<ActivitySignIn>()
+                .eq(ActivitySignIn::getActivityId, activityId)
+                .eq(ActivitySignIn::getElderlyId, elderlyId)
+                .last("LIMIT 1"));
+        if (existing != null && "signed".equals(existing.getStatus())) {
             throw new CustomerException("已签到，无需重复签到");
         }
 
-        ActivitySignIn signIn = new ActivitySignIn();
-        signIn.setActivityId(activityId);
-        signIn.setElderlyId(elderlyId);
+        ActivitySignIn signIn = existing == null ? new ActivitySignIn() : existing;
+        if (existing == null) {
+            signIn.setActivityId(activityId);
+            signIn.setElderlyId(elderlyId);
+        }
         signIn.setSignInTime(LocalDateTime.now());
         signIn.setStatus("signed");
-        signInMapper.insert(signIn);
+        signIn.setRemark("checked_in");
+        if (existing == null) {
+            signInMapper.insert(signIn);
 
-        activity.setCurrentParticipants(activity.getCurrentParticipants() + 1);
+            activity.setCurrentParticipants((activity.getCurrentParticipants() == null ? 0 : activity.getCurrentParticipants()) + 1);
+            activityMapper.updateById(activity);
+        } else {
+            signInMapper.updateById(signIn);
+        }
+    }
+
+    @Override
+    public void completeActivity(Long activityId, ActivityCompletionDTO dto) {
+        Activity activity = requireOwnedActivity(activityId);
+        activity.setStatus("finished");
+        activity.setSummary(normalizeReviewText(dto == null ? null : dto.getSummary(), "活动已结束，活动回顾待补充。"));
+        activity.setFeedbackImages(normalizeReviewText(dto == null ? null : dto.getFeedbackImages(), null));
         activityMapper.updateById(activity);
     }
 
     @Override
     public Page<ActivityParticipantVO> getParticipants(Long activityId, PageDTO dto) {
-        requireOwnedActivity(activityId);
+        Activity activity = requireOwnedActivity(activityId);
         Page<ActivitySignIn> page = new Page<>(dto.getCurrent(), dto.getSize());
         LambdaQueryWrapper<ActivitySignIn> wrapper = new LambdaQueryWrapper<ActivitySignIn>()
                 .eq(ActivitySignIn::getActivityId, activityId)
@@ -157,7 +175,7 @@ public class ActivityServiceImpl implements ActivityService {
 
         Page<ActivityParticipantVO> voPage = new Page<>(result.getCurrent(), result.getSize(), result.getTotal());
         voPage.setRecords(signIns.stream()
-                .map(signIn -> convertToParticipantVO(signIn, elderlyById.get(signIn.getElderlyId())))
+                .map(signIn -> convertToParticipantVO(signIn, elderlyById.get(signIn.getElderlyId()), activity))
                 .toList());
         return voPage;
     }
@@ -181,7 +199,7 @@ public class ActivityServiceImpl implements ActivityService {
         return vo;
     }
 
-    private ActivityParticipantVO convertToParticipantVO(ActivitySignIn signIn, Elderly elderly) {
+    private ActivityParticipantVO convertToParticipantVO(ActivitySignIn signIn, Elderly elderly, Activity activity) {
         ActivityParticipantVO vo = new ActivityParticipantVO();
         vo.setId(signIn.getId());
         vo.setActivityId(signIn.getActivityId());
@@ -190,6 +208,10 @@ public class ActivityServiceImpl implements ActivityService {
         vo.setStatusName(participantStatusName(signIn.getStatus()));
         vo.setSignInTime(signIn.getSignInTime());
         vo.setRemark(signIn.getRemark());
+        if (activity != null) {
+            vo.setActivitySummary(activity.getSummary());
+            vo.setActivityFeedbackImages(activity.getFeedbackImages());
+        }
         if (elderly != null) {
             vo.setElderlyName(elderly.getName());
             vo.setGender(elderly.getGender());
@@ -209,5 +231,16 @@ public class ActivityServiceImpl implements ActivityService {
             case "signed" -> "已签到";
             default -> "未知状态";
         };
+    }
+
+    private String normalizeReviewText(String content, String fallback) {
+        if (content == null || content.isBlank()) {
+            return fallback;
+        }
+        String value = content.trim();
+        if (value.length() > 1000) {
+            throw new CustomerException("活动回顾不能超过1000字");
+        }
+        return value;
     }
 }

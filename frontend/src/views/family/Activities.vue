@@ -52,6 +52,10 @@
                 {{ activityActionLabel(activity) }}
               </el-button>
             </div>
+            <div v-if="shouldShowActivityFeedback(activity)" class="activity-feedback">
+              <strong>活动回顾</strong>
+              <p>{{ activityFeedbackText(activity) }}</p>
+            </div>
           </div>
         </div>
       </div>
@@ -72,10 +76,12 @@ import {
 import {
   activityActionLabel,
   activityActionType,
+  activityFeedbackText,
   activityParticipationType,
   canCancelActivity,
   formatActivityTime,
   isActivityActionDisabled,
+  shouldShowActivityFeedback,
 } from './familyActivitiesViewModel'
 
 const staticActivities = [
@@ -379,6 +385,26 @@ function handleActivityAction(activity) {
   justify-content: space-between;
   gap: 1rem;
   margin-top: 1.25rem;
+}
+
+.activity-feedback {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: #f4fbf7;
+  border: 1px solid #d9efe2;
+}
+
+.activity-feedback strong {
+  display: block;
+  color: #1f7a4d;
+  margin-bottom: 0.35rem;
+}
+
+.activity-feedback p {
+  margin: 0;
+  color: #52615b;
+  line-height: 1.7;
 }
 
 @media (max-width: 768px) {

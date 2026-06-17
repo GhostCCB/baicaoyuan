@@ -15,7 +15,11 @@
           <span class="value-number">{{ formatValue(healthStatus?.heartRate, '--') }}</span>
           <span class="value-unit">次/分</span>
         </div>
-        <span class="value-status normal">{{ loading ? '加载中' : formatHealthLabel(healthStatus?.healthStatus) }}</span>
+        <span class="value-status" :class="metricState.level">{{ loading ? '加载中' : metricState.label }}</span>
+        <div class="detail-meta">
+          <span class="source-pill" :class="metricState.sourceType">{{ metricState.sourceLabel }}</span>
+          <p>{{ metricState.note }}</p>
+        </div>
       </div>
       <div class="chart-card">
         <h3>{{ healthStatus?.name || selectedElderly?.name || '长者' }} 今日心率趋势</h3>
@@ -52,16 +56,17 @@ import { computed } from 'vue'
 import AuthPrompt from '@/components/AuthPrompt.vue'
 import BaseChart from '@/components/chart/BaseChart.vue'
 import {
-  formatHealthLabel,
   formatPercent,
   formatRecordTime,
   formatValue,
   useFamilyHealthStatus,
 } from './useFamilyHealthStatus'
 import { buildHeartRateTrendOption } from './trendChart'
+import { buildMetricDetailState } from '../familyHealthOverviewViewModel'
 
 const { isLoggedIn, loading, healthStatus, healthTrend, selectedElderly } = useFamilyHealthStatus()
 const heartRateOption = computed(() => buildHeartRateTrendOption(healthTrend.value))
+const metricState = computed(() => buildMetricDetailState('heartRate', healthStatus.value || {}))
 
 const bloodPressureText = computed(() => {
   if (!healthStatus.value?.bloodPressureHigh || !healthStatus.value?.bloodPressureLow) {
@@ -167,6 +172,53 @@ const bloodPressureText = computed(() => {
 .value-status.normal {
   background: #e8f8ed;
   color: #00b864;
+}
+
+.value-status.warning {
+  background: #fff3e0;
+  color: #c46a00;
+}
+
+.value-status.info {
+  background: #eef2f7;
+  color: #69727c;
+}
+
+.detail-meta {
+  max-width: 520px;
+  margin: 1rem auto 0;
+  color: #69727c;
+  line-height: 1.7;
+}
+
+.detail-meta p {
+  margin: 0.75rem 0 0;
+}
+
+.source-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.source-pill.success {
+  color: #24594c;
+  background: #e8f8ed;
+}
+
+.source-pill.info {
+  color: #375a7f;
+  background: #eaf2ff;
+}
+
+.source-pill.warning {
+  color: #805600;
+  background: #fff5d6;
 }
 
 .chart-card {

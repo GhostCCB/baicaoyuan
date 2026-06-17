@@ -131,6 +131,18 @@ export function getMessages(elderlyId) {
 }
 
 /**
+ * 标记收到的回复已读
+ * @param {number} elderlyId
+ * @param {number} messageId
+ */
+export function markMessageRead(elderlyId, messageId) {
+  return request({
+    url: `/family/elderly/${elderlyId}/messages/${messageId}/read`,
+    method: 'put',
+  })
+}
+
+/**
  * 获取告警通知列表
  */
 export function getNotifications() {

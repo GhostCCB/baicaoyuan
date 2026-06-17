@@ -15,7 +15,11 @@
           <span class="value-number">{{ formatValue(healthStatus?.temperature, '--') }}</span>
           <span class="value-unit">°C</span>
         </div>
-        <span class="value-status normal">{{ loading ? '加载中' : temperatureStatus }}</span>
+        <span class="value-status" :class="metricState.level">{{ loading ? '加载中' : temperatureStatus }}</span>
+        <div class="detail-meta">
+          <span class="source-pill" :class="metricState.sourceType">{{ metricState.sourceLabel }}</span>
+          <p>{{ metricState.note }}</p>
+        </div>
       </div>
       <div class="info-grid">
         <div class="info-item">
@@ -49,15 +53,13 @@ import {
   formatValue,
   useFamilyHealthStatus,
 } from './useFamilyHealthStatus'
+import { buildMetricDetailState } from '../familyHealthOverviewViewModel'
 
 const { isLoggedIn, loading, healthStatus, selectedElderly } = useFamilyHealthStatus()
+const metricState = computed(() => buildMetricDetailState('temperature', healthStatus.value || {}))
 
 const temperatureStatus = computed(() => {
-  const value = healthStatus.value?.temperature
-  if (value === null || value === undefined) {
-    return '暂无记录'
-  }
-  return value >= 36.1 && value <= 37.2 ? '正常' : '需关注'
+  return metricState.value.label
 })
 </script>
 
@@ -157,6 +159,53 @@ const temperatureStatus = computed(() => {
 .value-status.normal {
   background: #e8f8ed;
   color: #00b864;
+}
+
+.value-status.warning {
+  background: #fff3e0;
+  color: #c46a00;
+}
+
+.value-status.info {
+  background: #eef2f7;
+  color: #69727c;
+}
+
+.detail-meta {
+  max-width: 520px;
+  margin: 1rem auto 0;
+  color: #69727c;
+  line-height: 1.7;
+}
+
+.detail-meta p {
+  margin: 0.75rem 0 0;
+}
+
+.source-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.source-pill.success {
+  color: #24594c;
+  background: #e8f8ed;
+}
+
+.source-pill.info {
+  color: #375a7f;
+  background: #eaf2ff;
+}
+
+.source-pill.warning {
+  color: #805600;
+  background: #fff5d6;
 }
 
 .info-grid {

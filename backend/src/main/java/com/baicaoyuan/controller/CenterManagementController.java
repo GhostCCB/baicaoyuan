@@ -145,4 +145,10 @@ public class CenterManagementController {
         service.replyFamilyMessage(id, params.get("content"));
         return Result.success();
     }
+
+    @PutMapping("/family-messages/{id}/read")
+    public Result<Void> markFamilyMessageRead(@PathVariable Long id) {
+        service.markFamilyMessageRead(id);
+        return Result.success();
+    }
 }

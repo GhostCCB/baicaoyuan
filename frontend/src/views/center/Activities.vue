@@ -26,6 +26,7 @@
         <el-table-column label="操作" width="190" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openParticipants(row)">参与者</el-button>
+            <el-button link type="success" :disabled="row.status === 'finished' || row.status === 'cancelled'" @click="openCompletion(row)">结束</el-button>
             <el-button link type="primary" @click="openForm(row)">编辑</el-button>
             <el-button link type="danger" @click="remove(row)">取消</el-button>
           </template>
@@ -47,6 +48,33 @@
         <el-form-item label="活动说明"><el-input v-model="form.description" type="textarea" :rows="4" /></el-form-item>
       </el-form>
       <template #footer><el-button @click="visible=false">取消</el-button><el-button type="primary" :loading="saving" @click="save">保存活动</el-button></template>
+    </el-dialog>
+
+    <el-dialog v-model="completionVisible" :title="completionTitle" width="620px">
+      <el-form label-width="100px">
+        <el-form-item label="活动总结">
+          <el-input
+            v-model="completionForm.summary"
+            type="textarea"
+            :rows="5"
+            maxlength="1000"
+            show-word-limit
+            placeholder="例如：活动已完成，12 位老人参加，整体状态平稳。"
+          />
+        </el-form-item>
+        <el-form-item label="照片/视频">
+          <el-input
+            v-model="completionForm.feedbackImages"
+            type="textarea"
+            :rows="3"
+            placeholder="可填写图片或视频链接，一行一个，后续可接入上传组件"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="completionVisible=false">取消</el-button>
+        <el-button type="primary" :loading="completionSaving" @click="submitCompletion">保存回顾并结束</el-button>
+      </template>
     </el-dialog>
 
     <el-dialog v-model="participantsVisible" :title="participantsTitle" width="820px">
@@ -83,7 +111,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import PageHeader from '@/components/admin/PageHeader.vue'
 import StatusTag from '@/components/admin/StatusTag.vue'
-import { createActivity, deleteActivity, getActivityList, getActivityParticipants, updateActivity } from '@/api/activity'
+import { completeActivity, createActivity, deleteActivity, getActivityList, getActivityParticipants, updateActivity } from '@/api/activity'
 import { participantHealthText, participantRoomBedText } from './activityParticipantsViewModel'
 
 const records = ref([]); const loading = ref(false); const saving = ref(false); const visible = ref(false); const formRef = ref()
@@ -91,6 +119,9 @@ const filters = reactive({ keyword: '', status: '' }); const page = reactive({ c
 const participantsVisible = ref(false); const participantsLoading = ref(false); const participants = ref([]); const selectedActivity = ref(null)
 const participantPage = reactive({ current: 1, size: 10, total: 0 })
 const participantsTitle = computed(() => selectedActivity.value ? `参与者 · ${selectedActivity.value.title}` : '活动参与者')
+const completionVisible = ref(false); const completionSaving = ref(false); const completionActivity = ref(null)
+const completionForm = reactive({ summary: '', feedbackImages: '' })
+const completionTitle = computed(() => completionActivity.value ? `活动回顾 · ${completionActivity.value.title}` : '活动回顾')
 const blank = () => ({ id: null, title: '', description: '', location: '', startTime: '', endTime: '', maxParticipants: 20, status: 'upcoming' })
 const form = reactive(blank())
 const rules = { title: [{ required: true, message: '请输入活动名称', trigger: 'blur' }], location: [{ required: true, message: '请输入地点', trigger: 'blur' }], startTime: [{ required: true, message: '请选择开始时间', trigger: 'change' }] }
@@ -98,6 +129,24 @@ async function load() { loading.value=true; try { const res=await getActivityLis
 function search(){ page.current=1; load() } function reset(){ filters.keyword=''; filters.status=''; search() } function openForm(row){ Object.assign(form, blank(), row||{}); visible.value=true }
 async function save(){ await formRef.value?.validate(); saving.value=true; try { form.id ? await updateActivity(form.id,{...form}) : await createActivity({...form}); ElMessage.success('活动已保存'); visible.value=false; load() } finally { saving.value=false } }
 async function remove(row){ await ElMessageBox.confirm(`确认取消“${row.title}”吗？`,'取消活动',{type:'warning'}); await deleteActivity(row.id); ElMessage.success('活动已取消'); load() }
+function openCompletion(row){
+  completionActivity.value=row
+  completionForm.summary=row.summary||''
+  completionForm.feedbackImages=row.feedbackImages||''
+  completionVisible.value=true
+}
+async function submitCompletion(){
+  if (!completionActivity.value?.id) return
+  completionSaving.value=true
+  try {
+    await completeActivity(completionActivity.value.id,{...completionForm})
+    ElMessage.success('活动回顾已保存')
+    completionVisible.value=false
+    load()
+  } finally {
+    completionSaving.value=false
+  }
+}
 async function openParticipants(row){ selectedActivity.value=row; participantPage.current=1; participantsVisible.value=true; await loadParticipants() }
 async function loadParticipants(){
   if (!selectedActivity.value?.id) return

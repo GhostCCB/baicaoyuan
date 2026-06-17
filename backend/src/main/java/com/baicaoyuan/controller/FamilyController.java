@@ -102,4 +102,10 @@ public class FamilyController {
     public Result<FamilyMessageVO> sendMessage(@PathVariable Long elderlyId, @Valid @RequestBody FamilyMessageDTO dto) {
         return Result.success(familyService.sendMessage(elderlyId, dto));
     }
+
+    @PutMapping("/elderly/{elderlyId}/messages/{messageId}/read")
+    public Result<Void> markMessageRead(@PathVariable Long elderlyId, @PathVariable Long messageId) {
+        familyService.markMessageRead(elderlyId, messageId);
+        return Result.success();
+    }
 }

@@ -124,6 +124,7 @@ class FamilyServiceTest {
         assertEquals(1, reports.size());
         assertEquals("王奶奶", reports.get(0).getElderlyName());
         assertEquals("本周整体状态平稳。", reports.get(0).getSummary());
+        assertEquals("demo", reports.get(0).getAiGenerated());
     }
 
     @Test
@@ -142,6 +143,7 @@ class FamilyServiceTest {
         verify(healthReportMapper).insert(reportCaptor.capture());
         assertEquals("王奶奶", generated.getElderlyName());
         assertEquals("近7日健康报告", generated.getPeriod());
+        assertEquals("demo", generated.getAiGenerated());
         assertEquals("generated", reportCaptor.getValue().getStatus());
         assertEquals("demo", reportCaptor.getValue().getAiGenerated());
         assertTrue(reportCaptor.getValue().getSummary().contains("近7日"));
@@ -388,6 +390,41 @@ class FamilyServiceTest {
     }
 
     @Test
+    void getMessagesReturnsConversationStatusFieldsForFamily() {
+        when(currentUserService.requireRole(RoleConstants.FAMILY)).thenReturn(familyUser());
+        when(relationMapper.selectCount(any())).thenReturn(1L);
+        when(elderlyMapper.selectById(1L)).thenReturn(elderly(1L, "王奶奶"));
+        when(familyMessageMapper.selectList(any())).thenReturn(List.of(familyReplyMessage()));
+        when(userMapper.selectById(2L)).thenReturn(familyUser());
+
+        List<FamilyMessageVO> messages = familyService.getMessages(1L);
+
+        assertEquals(1, messages.size());
+        FamilyMessageVO message = messages.get(0);
+        assertEquals("caregiver_reply", message.getTargetType());
+        assertEquals("unread", message.getReadStatus());
+        assertEquals("未读", message.getReadStatusName());
+        assertEquals("replied", message.getReplyStatus());
+        assertEquals("已回复", message.getReplyStatusName());
+        assertEquals(false, message.getRequiresReply());
+    }
+
+    @Test
+    void markMessageReadUpdatesUnreadReplyForCurrentFamily() {
+        when(currentUserService.requireRole(RoleConstants.FAMILY)).thenReturn(familyUser());
+        when(relationMapper.selectCount(any())).thenReturn(1L);
+        when(elderlyMapper.selectById(1L)).thenReturn(elderly(1L, "王奶奶"));
+        when(familyMessageMapper.selectOne(any())).thenReturn(familyReplyMessage());
+
+        familyService.markMessageRead(1L, 31L);
+
+        var messageCaptor = org.mockito.ArgumentCaptor.forClass(FamilyMessage.class);
+        verify(familyMessageMapper).updateById(messageCaptor.capture());
+        assertEquals(31L, messageCaptor.getValue().getId());
+        assertEquals("read", messageCaptor.getValue().getStatus());
+    }
+
+    @Test
     void sendMessageRejectsUnrelatedElderly() {
         when(currentUserService.requireRole(RoleConstants.FAMILY)).thenReturn(familyUser());
         when(relationMapper.selectCount(any())).thenReturn(0L);
@@ -437,6 +474,19 @@ class FamilyServiceTest {
         return dto;
     }
 
+    private FamilyMessage familyReplyMessage() {
+        FamilyMessage message = new FamilyMessage();
+        message.setId(31L);
+        message.setElderlyId(1L);
+        message.setFamilyUserId(2L);
+        message.setReceiverUserId(2L);
+        message.setTargetType("caregiver_reply");
+        message.setContent("今天状态平稳。");
+        message.setStatus("sent");
+        message.setCreateTime(LocalDateTime.of(2026, 6, 11, 10, 0));
+        return message;
+    }
+
     private Activity activity(Long id) {
         Activity item = new Activity();
         item.setId(id);
@@ -484,6 +534,7 @@ class FamilyServiceTest {
         item.setSummary(summary);
         item.setAnalysis("心率、体温与血氧均在正常范围内。");
         item.setSuggestion("建议保持晨间活动和规律睡眠。");
+        item.setAiGenerated("demo");
         item.setStatus("generated");
         return item;
     }

@@ -50,9 +50,13 @@ public class SystemOperationsController {
     public Result<Page<SystemOperationLog>> getOperationLogs(
             PageDTO dto,
             @RequestParam(required = false) String role,
-            @RequestParam(required = false) Long centerId
+            @RequestParam(required = false) Long centerId,
+            @RequestParam(required = false) String action,
+            @RequestParam(required = false) String resourceType,
+            @RequestParam(required = false) String requestMethod,
+            @RequestParam(required = false) String riskLevel
     ) {
-        return Result.success(service.getOperationLogs(dto, role, centerId));
+        return Result.success(service.getOperationLogs(dto, role, centerId, action, resourceType, requestMethod, riskLevel));
     }
 
     @GetMapping("/configs")

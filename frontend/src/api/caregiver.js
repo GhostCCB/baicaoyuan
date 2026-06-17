@@ -24,6 +24,19 @@ export function getTask(id) {
 }
 
 /**
+ * 获取当前护工活动任务的参与老人列表
+ * @param {number} id
+ * @param {Object} params
+ */
+export function getTaskActivityParticipants(id, params) {
+  return request({
+    url: `/caregiver/tasks/${id}/participants`,
+    method: 'get',
+    params,
+  })
+}
+
+/**
  * 创建任务
  * @param {Object} data
  */
@@ -138,6 +151,17 @@ export function getFamilyMessages() {
   return request({
     url: '/caregiver/messages',
     method: 'get',
+  })
+}
+
+/**
+ * 标记家属消息已读
+ * @param {number} id
+ */
+export function markFamilyMessageRead(id) {
+  return request({
+    url: `/caregiver/messages/${id}/read`,
+    method: 'put',
   })
 }
 

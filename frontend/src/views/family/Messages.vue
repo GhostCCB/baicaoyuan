@@ -77,20 +77,64 @@
 
       <section class="panel history-panel">
         <div class="panel-header">
-          <span>留言记录</span>
-          <span class="history-count">{{ messages.length }} 条</span>
+          <span>会话记录</span>
+          <span class="history-count">{{ filteredConversations.length }} 个会话</span>
         </div>
 
-        <div v-if="messages.length" class="message-list">
-          <article v-for="item in messages" :key="item.id || item.createTime" class="message-item">
-            <div class="message-item__top">
-              <strong>{{ item.targetName || messageTargetName(item.targetType) }}</strong>
-              <span>{{ messageTimeText(item.createTime) }}</span>
+        <div class="history-filters">
+          <el-radio-group v-model="conversationFilters.readStatus" size="small">
+            <el-radio-button label="">全部</el-radio-button>
+            <el-radio-button label="unread">未读回复</el-radio-button>
+            <el-radio-button label="read">已读会话</el-radio-button>
+          </el-radio-group>
+          <el-radio-group v-model="conversationFilters.replyStatus" size="small">
+            <el-radio-button label="">全部状态</el-radio-button>
+            <el-radio-button label="pending">待回复</el-radio-button>
+            <el-radio-button label="replied">已回复</el-radio-button>
+          </el-radio-group>
+        </div>
+
+        <div v-if="filteredConversations.length" class="conversation-list">
+          <article
+            v-for="conversation in filteredConversations"
+            :key="conversation.targetType"
+            class="conversation-card"
+          >
+            <div class="conversation-card__top">
+              <div>
+                <strong>{{ conversation.targetName }}</strong>
+                <span>{{ conversation.counterpartName }} · {{ conversation.latestTimeText }}</span>
+              </div>
+              <div class="conversation-tags">
+                <el-tag v-if="conversation.unreadCount" size="small" type="danger">
+                  {{ conversation.unreadCount }} 条未读
+                </el-tag>
+                <el-tag size="small" :type="conversation.replyStatus === 'replied' ? 'success' : 'warning'">
+                  {{ conversation.replyStatusText }}
+                </el-tag>
+              </div>
             </div>
-            <p class="message-item__meta">
-              {{ item.elderlyName }} · {{ messageDirectionText(item) }}
-            </p>
-            <p class="message-item__content">{{ item.content }}</p>
+
+            <div class="conversation-thread">
+              <div
+                v-for="item in conversation.messages"
+                :key="item.id || item.createTime"
+                class="message-bubble"
+                :class="{ inbound: item.targetType?.endsWith('_reply'), outbound: !item.targetType?.endsWith('_reply') }"
+              >
+                <div class="message-bubble__meta">
+                  <span>{{ item.directionText }}</span>
+                  <small>{{ item.timeText }} · {{ item.readStatusText }}</small>
+                </div>
+                <p>{{ item.content }}</p>
+              </div>
+            </div>
+
+            <div v-if="conversation.unreadCount" class="conversation-actions">
+              <el-button size="small" plain @click="markConversationRepliesRead(conversation)">
+                标记回复已读
+              </el-button>
+            </div>
           </article>
         </div>
         <el-empty v-else description="暂无留言记录" />
@@ -106,13 +150,14 @@ import {
   getMessageTargets,
   getMessages,
   getMyElderly,
+  markMessageRead,
   sendMessage,
 } from '@/api/family'
 import {
+  buildFamilyMessageConversations,
   canSendMessage,
-  messageDirectionText,
+  filterFamilyConversations,
   messageTargetName,
-  messageTimeText,
 } from './familyMessagesViewModel'
 
 const loading = ref(false)
@@ -125,9 +170,17 @@ const form = reactive({
   targetType: '',
   content: '',
 })
+const conversationFilters = reactive({
+  readStatus: '',
+  replyStatus: '',
+})
 
 const canSubmit = computed(() =>
   canSendMessage(selectedElderlyId.value, form.targetType, form.content),
+)
+const conversations = computed(() => buildFamilyMessageConversations(messages.value))
+const filteredConversations = computed(() =>
+  filterFamilyConversations(conversations.value, conversationFilters),
 )
 
 onMounted(loadInitialData)
@@ -199,6 +252,27 @@ async function submitMessage() {
     ElMessage.error(error.message || '留言发送失败')
   } finally {
     sending.value = false
+  }
+}
+
+async function markConversationRepliesRead(conversation) {
+  if (!selectedElderlyId.value) {
+    return
+  }
+
+  const unreadReplies = conversation.messages.filter(item =>
+    item.id && item.targetType?.endsWith('_reply') && item.readStatus === 'unread',
+  )
+  if (!unreadReplies.length) {
+    return
+  }
+
+  try {
+    await Promise.all(unreadReplies.map(item => markMessageRead(selectedElderlyId.value, item.id)))
+    ElMessage.success('回复已标记为已读')
+    await reloadCurrent()
+  } catch (error) {
+    ElMessage.error(error.message || '标记已读失败')
   }
 }
 
@@ -382,6 +456,96 @@ function healthStatusText(status) {
   font-weight: 500;
 }
 
+.history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px 24px 0;
+}
+
+.conversation-list {
+  display: grid;
+  gap: 16px;
+  padding: 22px 24px 26px;
+}
+
+.conversation-card {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+  border-radius: 20px;
+  background: #f7f8f8;
+}
+
+.conversation-card__top,
+.conversation-actions {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.conversation-card__top strong {
+  display: block;
+  color: #171a20;
+  font-size: 18px;
+}
+
+.conversation-card__top span {
+  display: block;
+  margin-top: 5px;
+  color: #707782;
+  font-size: 13px;
+}
+
+.conversation-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.conversation-thread {
+  display: grid;
+  gap: 12px;
+}
+
+.message-bubble {
+  width: min(82%, 620px);
+  padding: 14px 16px;
+  border: 1px solid #e8ecef;
+  border-radius: 18px;
+  background: #ffffff;
+}
+
+.message-bubble.inbound {
+  justify-self: start;
+}
+
+.message-bubble.outbound {
+  justify-self: end;
+  background: #171a20;
+  color: #ffffff;
+}
+
+.message-bubble__meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  color: #6d747d;
+  font-size: 12px;
+}
+
+.message-bubble.outbound .message-bubble__meta {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.message-bubble p {
+  margin: 8px 0 0;
+  line-height: 1.7;
+}
+
 .message-list {
   display: grid;
   gap: 14px;
@@ -430,6 +594,15 @@ function healthStatusText(status) {
   .messages-grid,
   .target-grid {
     grid-template-columns: 1fr;
+  }
+
+  .conversation-card__top,
+  .conversation-actions {
+    flex-direction: column;
+  }
+
+  .message-bubble {
+    width: 100%;
   }
 }
 </style>

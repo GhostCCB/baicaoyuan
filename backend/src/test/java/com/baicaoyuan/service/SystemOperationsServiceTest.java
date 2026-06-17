@@ -27,6 +27,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -82,7 +85,7 @@ class SystemOperationsServiceTest {
         dto.setStatus("failure");
         when(logMapper.selectPage(any(Page.class), any(LambdaQueryWrapper.class))).thenReturn(new Page<>());
 
-        service.getOperationLogs(dto, null, null);
+        service.getOperationLogs(dto, null, null, null, null, null, null);
 
         ArgumentCaptor<LambdaQueryWrapper<SystemOperationLog>> wrapperCaptor =
                 ArgumentCaptor.forClass(LambdaQueryWrapper.class);
@@ -90,6 +93,41 @@ class SystemOperationsServiceTest {
         LambdaQueryWrapper<SystemOperationLog> wrapper = wrapperCaptor.getValue();
         assertTrue(wrapper.getSqlSegment().contains("result"));
         assertTrue(wrapper.getParamNameValuePairs().containsValue("failure"));
+    }
+
+    @Test
+    void systemHealthReportsDegradedOverallWhenRedisIsDown() {
+        when(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).thenReturn(1);
+
+        Map<String, Object> health = service.getSystemHealth();
+
+        assertEquals("DEGRADED", health.get("overall"));
+        assertEquals(true, health.get("degraded"));
+        Map<?, ?> components = (Map<?, ?>) health.get("components");
+        assertEquals("UP", ((Map<?, ?>) components.get("application")).get("status"));
+        assertEquals("UP", ((Map<?, ?>) components.get("database")).get("status"));
+        assertEquals("DOWN", ((Map<?, ?>) components.get("redis")).get("status"));
+    }
+
+    @Test
+    void filtersOperationLogsByActionResourceMethodAndRiskLevel() {
+        PageDTO dto = new PageDTO();
+        when(logMapper.selectPage(any(Page.class), any(LambdaQueryWrapper.class))).thenReturn(new Page<>());
+
+        service.getOperationLogs(dto, null, null, "UPDATE", "system_config", "PUT", "review");
+
+        ArgumentCaptor<LambdaQueryWrapper<SystemOperationLog>> wrapperCaptor =
+                ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(logMapper).selectPage(any(Page.class), wrapperCaptor.capture());
+        LambdaQueryWrapper<SystemOperationLog> wrapper = wrapperCaptor.getValue();
+        String sqlSegment = wrapper.getSqlSegment();
+        assertTrue(sqlSegment.contains("action"));
+        assertTrue(containsColumn(sqlSegment, "resource_type", "resourceType"));
+        assertTrue(containsColumn(sqlSegment, "request_method", "requestMethod"));
+        assertTrue(containsColumn(sqlSegment, "request_path", "requestPath"));
+        assertTrue(wrapper.getParamNameValuePairs().containsValue("UPDATE"));
+        assertTrue(wrapper.getParamNameValuePairs().containsValue("system_config"));
+        assertTrue(wrapper.getParamNameValuePairs().containsValue("PUT"));
     }
 
     @Test
@@ -107,6 +145,17 @@ class SystemOperationsServiceTest {
         when(configMapper.selectById(9L)).thenReturn(config);
 
         assertThrows(CustomerException.class, () -> service.updateConfig(9L, "abc"));
+        verify(configMapper, never()).updateById(config);
+    }
+
+    @Test
+    void rejectsDangerousConfigurationValue() {
+        SystemConfig config = editableConfig("string");
+        when(configMapper.selectById(9L)).thenReturn(config);
+
+        assertThrows(CustomerException.class, () -> service.updateConfig(9L, "<script>alert(1)</script>"));
+        assertThrows(CustomerException.class, () -> service.updateConfig(9L, "jdbc:mysql://localhost:3306/prod"));
+        assertThrows(CustomerException.class, () -> service.updateConfig(9L, "secret=abc123"));
         verify(configMapper, never()).updateById(config);
     }
 
@@ -129,5 +178,9 @@ class SystemOperationsServiceTest {
         config.setEditable(1);
         config.setValueType(valueType);
         return config;
+    }
+
+    private boolean containsColumn(String sqlSegment, String snakeCase, String camelCase) {
+        return sqlSegment.contains(snakeCase) || sqlSegment.contains(camelCase);
     }
 }

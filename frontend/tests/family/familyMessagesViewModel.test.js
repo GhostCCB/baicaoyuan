@@ -2,8 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+  buildFamilyMessageConversations,
   canSendMessage,
+  filterFamilyConversations,
   messageDirectionText,
+  messageReadStatusText,
   messageTargetName,
   messageTimeText,
 } from '../../src/views/family/familyMessagesViewModel.js'
@@ -32,4 +35,62 @@ test('messageDirectionText distinguishes sent messages from received replies', (
   assert.equal(messageDirectionText({ targetType: 'caregiver', receiverName: '护工张三' }), '发送给 护工张三')
   assert.equal(messageDirectionText({ targetType: 'caregiver_reply', receiverName: '王小明' }), '收到护工回复')
   assert.equal(messageDirectionText({ targetType: 'manager_reply' }), '收到管理者回复')
+})
+
+test('buildFamilyMessageConversations groups questions and replies by recipient', () => {
+  const conversations = buildFamilyMessageConversations([
+    {
+      id: 1,
+      targetType: 'caregiver',
+      receiverUserId: 3,
+      receiverName: '护工张三',
+      content: '今天状态怎么样',
+      status: 'replied',
+      createTime: '2026-06-11T09:00:00',
+    },
+    {
+      id: 2,
+      targetType: 'caregiver_reply',
+      receiverUserId: 2,
+      receiverName: '王小明',
+      content: '今天状态平稳',
+      status: 'sent',
+      createTime: '2026-06-11T10:00:00',
+    },
+    {
+      id: 3,
+      targetType: 'manager',
+      receiverUserId: 4,
+      receiverName: '中心管理员李四',
+      content: '建议增加康复活动',
+      status: 'read',
+      createTime: '2026-06-10T19:00:00',
+    },
+  ])
+
+  assert.equal(conversations.length, 2)
+  assert.equal(conversations[0].targetType, 'caregiver')
+  assert.equal(conversations[0].counterpartName, '护工张三')
+  assert.equal(conversations[0].messages.length, 2)
+  assert.equal(conversations[0].unreadCount, 1)
+  assert.equal(conversations[0].replyStatus, 'replied')
+  assert.equal(conversations[1].targetType, 'manager')
+  assert.equal(conversations[1].replyStatus, 'pending')
+})
+
+test('filterFamilyConversations supports read and reply status filters', () => {
+  const conversations = buildFamilyMessageConversations([
+    { id: 1, targetType: 'caregiver', receiverUserId: 3, receiverName: '护工张三', status: 'replied', createTime: '2026-06-11T09:00:00' },
+    { id: 2, targetType: 'caregiver_reply', receiverUserId: 2, receiverName: '王小明', status: 'sent', createTime: '2026-06-11T10:00:00' },
+    { id: 3, targetType: 'manager', receiverUserId: 4, receiverName: '中心管理员李四', status: 'read', createTime: '2026-06-10T19:00:00' },
+  ])
+
+  assert.deepEqual(filterFamilyConversations(conversations, { readStatus: 'unread' }).map(item => item.targetType), ['caregiver'])
+  assert.deepEqual(filterFamilyConversations(conversations, { replyStatus: 'pending' }).map(item => item.targetType), ['manager'])
+})
+
+test('messageReadStatusText maps message read state', () => {
+  assert.equal(messageReadStatusText('sent'), '未读')
+  assert.equal(messageReadStatusText('read'), '已读')
+  assert.equal(messageReadStatusText('replied'), '已读')
 })

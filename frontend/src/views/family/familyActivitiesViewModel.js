@@ -50,3 +50,11 @@ export function activityActionType(activity) {
 export function isActivityActionDisabled(activity) {
   return activity?.participationStatus === 'signed'
 }
+
+export function shouldShowActivityFeedback(activity) {
+  return activity?.status === 'finished' && activity?.participationStatus === 'signed'
+}
+
+export function activityFeedbackText(activity) {
+  return activity?.summary || '活动回顾待补充'
+}

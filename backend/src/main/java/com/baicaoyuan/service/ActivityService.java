@@ -1,6 +1,7 @@
 package com.baicaoyuan.service;
 
 import com.baicaoyuan.dto.ActivityDTO;
+import com.baicaoyuan.dto.ActivityCompletionDTO;
 import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.vo.ActivityParticipantVO;
 import com.baicaoyuan.vo.ActivityVO;
@@ -19,6 +20,8 @@ public interface ActivityService {
     void delete(Long id);
 
     void signIn(Long activityId, Long elderlyId);
+
+    void completeActivity(Long activityId, ActivityCompletionDTO dto);
 
     Page<ActivityParticipantVO> getParticipants(Long activityId, PageDTO dto);
 }

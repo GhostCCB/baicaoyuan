@@ -39,4 +39,6 @@ public interface FamilyService {
     List<FamilyMessageVO> getMessages(Long elderlyId);
 
     FamilyMessageVO sendMessage(Long elderlyId, FamilyMessageDTO dto);
+
+    void markMessageRead(Long elderlyId, Long messageId);
 }

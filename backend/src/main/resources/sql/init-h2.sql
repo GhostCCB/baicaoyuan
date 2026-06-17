@@ -85,6 +85,8 @@ CREATE TABLE activity (
   current_participants INT NOT NULL DEFAULT 0,
   status VARCHAR(20) NOT NULL DEFAULT 'upcoming',
   cover_image VARCHAR(255),
+  summary CLOB,
+  feedback_images CLOB,
   create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   deleted INT NOT NULL DEFAULT 0

@@ -73,6 +73,19 @@ export function signInActivity(id, data) {
 }
 
 /**
+ * 结束活动并记录活动回顾
+ * @param {number} id
+ * @param {Object} data { summary, feedbackImages }
+ */
+export function completeActivity(id, data) {
+  return request({
+    url: `/center/activities/${id}/complete`,
+    method: 'post',
+    data,
+  })
+}
+
+/**
  * 获取活动参与老人列表
  * @param {number} id
  * @param {Object} params

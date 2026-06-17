@@ -34,6 +34,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -147,6 +148,14 @@ class CenterManagementServiceTest {
         assertEquals("manager", message.getTargetType());
         assertEquals("管理者", message.getTargetName());
         assertEquals("建议下月增加一次家属开放日。", message.getContent());
+        assertEquals("unread", message.getReadStatus());
+        assertEquals("未读", message.getReadStatusName());
+        assertEquals("pending", message.getReplyStatus());
+        assertEquals("待回复", message.getReplyStatusName());
+        assertEquals(true, message.getRequiresReply());
+        assertEquals("suggestion", message.getCategory());
+        assertEquals("建议", message.getCategoryName());
+        assertTrue(message.getAiReplyDraft().contains("王奶奶"));
     }
 
     @Test
@@ -172,6 +181,21 @@ class CenterManagementServiceTest {
         verify(familyMessageMapper).updateById(originalCaptor.capture());
         assertEquals(40L, originalCaptor.getValue().getId());
         assertEquals("replied", originalCaptor.getValue().getStatus());
+    }
+
+    @Test
+    void markFamilyMessageReadUpdatesUnreadManagerMessage() {
+        when(currentUserService.requireRole(RoleConstants.CENTER_ADMIN)).thenReturn(managerUser());
+        when(currentUserService.requireCenterId()).thenReturn(10L);
+        when(familyMessageMapper.selectOne(any())).thenReturn(managerMessage());
+        when(elderlyMapper.selectCount(any())).thenReturn(1L);
+
+        service.markFamilyMessageRead(40L);
+
+        ArgumentCaptor<FamilyMessage> captor = ArgumentCaptor.forClass(FamilyMessage.class);
+        verify(familyMessageMapper).updateById(captor.capture());
+        assertEquals(40L, captor.getValue().getId());
+        assertEquals("read", captor.getValue().getStatus());
     }
 
     @Test

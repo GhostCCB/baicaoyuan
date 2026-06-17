@@ -21,4 +21,5 @@ export const getFamilyRelations = elderlyId => request({ url: `/center/elderly/$
 export const addFamilyRelation = (elderlyId, data) => request({ url: `/center/elderly/${elderlyId}/family-relations`, method: 'post', data })
 export const deleteFamilyRelation = (elderlyId, relationId) => request({ url: `/center/elderly/${elderlyId}/family-relations/${relationId}`, method: 'delete' })
 export const getFamilyMessages = () => request({ url: '/center/family-messages', method: 'get' })
+export const markManagementFamilyMessageRead = id => request({ url: `/center/family-messages/${id}/read`, method: 'put' })
 export const replyManagementFamilyMessage = (id, data) => request({ url: `/center/family-messages/${id}/reply`, method: 'post', data })

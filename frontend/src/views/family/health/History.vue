@@ -38,6 +38,14 @@
           <span class="summary-value">{{ formatRecordTime(healthStatus?.recordTime) }}</span>
         </div>
       </div>
+      <div class="detail-note-panel">
+        <div>
+          <span class="summary-label">血压状态</span>
+          <strong>{{ pressureState.label }}</strong>
+          <p>{{ pressureState.note }}</p>
+        </div>
+        <span class="source-pill" :class="pressureState.sourceType">{{ pressureState.sourceLabel }}</span>
+      </div>
       <div class="trend-table-card" v-if="trendRows.length">
         <h3>近 7 天记录</h3>
         <div class="trend-row trend-row--head">
@@ -72,10 +80,12 @@ import {
   useFamilyHealthStatus,
 } from './useFamilyHealthStatus'
 import { buildHealthTrendRows, buildHeartRateTrendOption } from './trendChart'
+import { buildMetricDetailState } from '../familyHealthOverviewViewModel'
 
 const { isLoggedIn, loading, healthStatus, healthTrend, selectedElderly } = useFamilyHealthStatus()
 const heartRateOption = computed(() => buildHeartRateTrendOption(healthTrend.value))
 const trendRows = computed(() => buildHealthTrendRows(healthTrend.value))
+const pressureState = computed(() => buildMetricDetailState('bloodPressure', healthStatus.value || {}))
 
 const bloodPressureText = computed(() => {
   if (!healthStatus.value?.bloodPressureHigh || !healthStatus.value?.bloodPressureLow) {
@@ -208,6 +218,58 @@ const bloodPressureText = computed(() => {
   text-align: center;
 }
 
+.detail-note-panel {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1.5rem;
+  border: 1px solid #e7ebef;
+  border-radius: 0.75rem;
+  background: #f8fafb;
+}
+
+.detail-note-panel strong {
+  display: block;
+  margin: 0.35rem 0;
+  color: #171a20;
+  font-size: 1.15rem;
+}
+
+.detail-note-panel p {
+  margin: 0;
+  color: #69727c;
+  line-height: 1.7;
+}
+
+.source-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-height: 24px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.source-pill.success {
+  color: #24594c;
+  background: #e8f8ed;
+}
+
+.source-pill.info {
+  color: #375a7f;
+  background: #eaf2ff;
+}
+
+.source-pill.warning {
+  color: #805600;
+  background: #fff5d6;
+}
+
 .summary-icon {
   font-size: 2rem;
   display: block;
@@ -232,6 +294,10 @@ const bloodPressureText = computed(() => {
 @media (max-width: 768px) {
   .summary-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .detail-note-panel {
+    flex-direction: column;
   }
 }
 </style>

@@ -1,6 +1,7 @@
 package com.baicaoyuan.service;
 
 import com.baicaoyuan.dto.PageDTO;
+import com.baicaoyuan.dto.ActivityCompletionDTO;
 import com.baicaoyuan.entity.Activity;
 import com.baicaoyuan.entity.ActivitySignIn;
 import com.baicaoyuan.entity.Elderly;
@@ -85,11 +86,50 @@ class ActivityServiceTest {
         verify(signInMapper, never()).selectPage(any(), any());
     }
 
+    @Test
+    void signInUpdatesRegisteredParticipantWithoutIncreasingRegisteredCountAgain() {
+        when(currentUserService.requireCenterId()).thenReturn(1L);
+        when(activityMapper.selectOne(any())).thenReturn(activity(20L));
+        ActivitySignIn registered = signIn(91L, 20L, 1L, "registered");
+        when(elderlyMapper.selectCount(any())).thenReturn(1L);
+        when(signInMapper.selectOne(any())).thenReturn(registered);
+
+        activityService.signIn(20L, 1L);
+
+        var signInCaptor = org.mockito.ArgumentCaptor.forClass(ActivitySignIn.class);
+        verify(signInMapper).updateById(signInCaptor.capture());
+        verify(signInMapper, never()).insert(any(ActivitySignIn.class));
+        verify(activityMapper, never()).updateById(any(Activity.class));
+        assertEquals("signed", signInCaptor.getValue().getStatus());
+        assertEquals("checked_in", signInCaptor.getValue().getRemark());
+    }
+
+    @Test
+    void completeActivityStoresReviewAndMarksActivityFinished() {
+        when(currentUserService.requireCenterId()).thenReturn(1L);
+        Activity activity = activity(20L);
+        activity.setStatus("ongoing");
+        when(activityMapper.selectOne(any())).thenReturn(activity);
+        ActivityCompletionDTO dto = new ActivityCompletionDTO();
+        dto.setSummary("午后太极活动已完成，12 位老人参加，整体状态平稳。");
+        dto.setFeedbackImages("https://example.com/taiji-1.jpg\nhttps://example.com/taiji-2.jpg");
+
+        activityService.completeActivity(20L, dto);
+
+        var activityCaptor = org.mockito.ArgumentCaptor.forClass(Activity.class);
+        verify(activityMapper).updateById(activityCaptor.capture());
+        Activity updated = activityCaptor.getValue();
+        assertEquals("finished", updated.getStatus());
+        assertEquals("午后太极活动已完成，12 位老人参加，整体状态平稳。", updated.getSummary());
+        assertEquals("https://example.com/taiji-1.jpg\nhttps://example.com/taiji-2.jpg", updated.getFeedbackImages());
+    }
+
     private Activity activity(Long id) {
         Activity activity = new Activity();
         activity.setId(id);
         activity.setCenterId(1L);
         activity.setTitle("晨间太极");
+        activity.setCurrentParticipants(2);
         return activity;
     }
 

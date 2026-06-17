@@ -24,6 +24,8 @@ public class HealthReportVO {
 
     private String suggestion;
 
+    private String aiGenerated;
+
     private String status;
 
     private LocalDateTime createTime;
