@@ -1,9 +1,11 @@
 package com.baicaoyuan.config;
 
+import com.baicaoyuan.common.ErrorCode;
 import com.baicaoyuan.common.Result;
 import com.baicaoyuan.security.JwtAuthenticationFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -20,6 +22,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+import java.io.IOException;
 
 @Configuration
 @EnableWebSecurity
@@ -61,14 +65,10 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, exception) -> {
-                            response.setStatus(401);
-                            response.setContentType("application/json;charset=UTF-8");
-                            objectMapper.writeValue(response.getWriter(), Result.error("请先登录", "401"));
+                            writeErrorResponse(objectMapper, response, ErrorCode.UNAUTHORIZED);
                         })
                         .accessDeniedHandler((request, response, exception) -> {
-                            response.setStatus(403);
-                            response.setContentType("application/json;charset=UTF-8");
-                            objectMapper.writeValue(response.getWriter(), Result.error("无权访问该资源", "403"));
+                            writeErrorResponse(objectMapper, response, ErrorCode.FORBIDDEN);
                         })
                 )
                 .authorizeHttpRequests(auth -> auth
@@ -85,5 +85,15 @@ public class SecurityConfig {
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    static void writeErrorResponse(
+            ObjectMapper objectMapper,
+            HttpServletResponse response,
+            ErrorCode errorCode
+    ) throws IOException {
+        response.setStatus(Integer.parseInt(errorCode.getCode()));
+        response.setContentType("application/json;charset=UTF-8");
+        objectMapper.writeValue(response.getWriter(), Result.error(errorCode, errorCode.getDefaultMessage()));
     }
 }

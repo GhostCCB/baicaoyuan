@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import { createApiError, normalizeApiError } from '@/utils/apiError'
 import { buildLoginRedirectUrl } from '@/utils/authRedirect'
 
 const request = axios.create({
@@ -30,9 +31,10 @@ request.interceptors.response.use(
     if (res.code === '200') {
       return res
     }
-    return Promise.reject(new Error(res.msg || '请求失败'))
+    return Promise.reject(createApiError(res, response.status))
   },
   (error) => {
+    const apiError = normalizeApiError(error)
     if (error.response) {
       const { status } = error.response
       // 401 只处理跳转，不弹窗（避免重复弹窗）
@@ -40,11 +42,11 @@ request.interceptors.response.use(
         localStorage.removeItem('token')
         window.location.href = buildLoginRedirectUrl(window.location)
       } else if (status === 403) {
-        ElMessage.warning(error.response.data?.msg || '无权执行该操作')
+        ElMessage.warning(apiError.message || '无权执行该操作')
       }
     }
     // 其他错误不弹窗，由调用方处理
-    return Promise.reject(error)
+    return Promise.reject(apiError)
   }
 )
 
