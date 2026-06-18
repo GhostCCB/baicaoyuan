@@ -15,12 +15,13 @@ function assertFile(path) {
 
 test('demo profile can run the backend without a local MySQL database', () => {
   assertFile('backend/src/main/resources/application-demo.yml')
-  assertFile('backend/src/main/resources/sql/init-h2.sql')
+  assertFile('backend/src/main/resources/db/migration/h2/V1__demo_schema_and_seed.sql')
 
   const demoConfig = readProjectFile('backend/src/main/resources/application-demo.yml')
   assert.match(demoConfig, /jdbc:h2:mem:baicaoyuan/)
   assert.match(demoConfig, /NON_KEYWORDS=VALUE/)
-  assert.match(demoConfig, /sql\/init-h2\.sql/)
+  assert.match(demoConfig, /db\/migration\/h2/)
+  assert.match(demoConfig, /mode: never/)
 })
 
 test('project has local startup scripts for demo development', () => {
@@ -44,7 +45,7 @@ test('frontend has environment files and npm test scripts', () => {
 test('demo seed data tells a complete cross-role care story', () => {
   assertFile('演示流程.md')
 
-  const sql = readProjectFile('backend/src/main/resources/sql/init-h2.sql')
+  const sql = readProjectFile('backend/src/main/resources/db/migration/h2/V1__demo_schema_and_seed.sql')
   const initializer = readProjectFile('backend/src/main/java/com/baicaoyuan/config/DataInitializer.java')
   assert.match(sql, /'caregiver2'/)
   assert.match(sql, /'赵阿姨'/)
