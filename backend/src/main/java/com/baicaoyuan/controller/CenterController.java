@@ -6,6 +6,7 @@ import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.service.CenterService;
 import com.baicaoyuan.vo.CenterVO;
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,7 +21,7 @@ public class CenterController {
     private CenterService centerService;
 
     @GetMapping
-    public Result<?> getPageList(PageDTO dto) {
+    public Result<?> getPageList(@Valid PageDTO dto) {
         return Result.success(centerService.getPageList(dto));
     }
 

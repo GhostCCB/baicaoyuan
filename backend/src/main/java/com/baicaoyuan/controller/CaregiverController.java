@@ -22,7 +22,7 @@ public class CaregiverController {
     private CaregiverService caregiverService;
 
     @GetMapping("/tasks")
-    public Result<?> getTaskPageList(PageDTO dto) {
+    public Result<?> getTaskPageList(@Valid PageDTO dto) {
         return Result.success(caregiverService.getTaskPageList(dto));
     }
 
@@ -34,7 +34,7 @@ public class CaregiverController {
     @GetMapping("/tasks/{id}/participants")
     public Result<com.baomidou.mybatisplus.extension.plugins.pagination.Page<ActivityParticipantVO>> getTaskActivityParticipants(
             @PathVariable Long id,
-            PageDTO dto) {
+            @Valid PageDTO dto) {
         return Result.success(caregiverService.getActivityParticipantsForTask(id, dto));
     }
 

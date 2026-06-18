@@ -5,6 +5,7 @@ import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.service.UserService;
 import com.baicaoyuan.vo.UserVO;
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,7 +18,7 @@ public class UserController {
     private UserService userService;
 
     @GetMapping
-    public Result<?> getPageList(PageDTO dto) {
+    public Result<?> getPageList(@Valid PageDTO dto) {
         return Result.success(userService.getPageList(dto));
     }
 

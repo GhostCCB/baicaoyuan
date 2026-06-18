@@ -6,6 +6,7 @@ import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.service.ElderlyService;
 import com.baicaoyuan.vo.ElderlyVO;
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,7 +19,7 @@ public class ElderlyController {
     private ElderlyService elderlyService;
 
     @GetMapping
-    public Result<?> getPageList(PageDTO dto) {
+    public Result<?> getPageList(@Valid PageDTO dto) {
         return Result.success(elderlyService.getPageList(dto));
     }
 

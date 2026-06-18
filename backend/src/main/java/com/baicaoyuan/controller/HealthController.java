@@ -7,6 +7,7 @@ import com.baicaoyuan.service.HealthService;
 import com.baicaoyuan.vo.AlertVO;
 import com.baicaoyuan.vo.HealthDataVO;
 import jakarta.annotation.Resource;
+import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,7 +27,7 @@ public class HealthController {
     }
 
     @GetMapping("/{elderlyId}")
-    public Result<?> getHealthData(@PathVariable Long elderlyId, PageDTO dto) {
+    public Result<?> getHealthData(@PathVariable Long elderlyId, @Valid PageDTO dto) {
         return Result.success(healthService.getHealthData(elderlyId, dto));
     }
 
@@ -42,7 +43,7 @@ public class HealthController {
 
     @GetMapping("/alerts")
     @PreAuthorize("hasAuthority('center_admin')")
-    public Result<?> getAlerts(PageDTO dto) {
+    public Result<?> getAlerts(@Valid PageDTO dto) {
         return Result.success(healthService.getAlerts(dto));
     }
 

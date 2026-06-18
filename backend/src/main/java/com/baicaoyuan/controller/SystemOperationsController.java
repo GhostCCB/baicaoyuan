@@ -6,6 +6,7 @@ import com.baicaoyuan.entity.SystemConfig;
 import com.baicaoyuan.entity.SystemOperationLog;
 import com.baicaoyuan.service.SystemOperationsService;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,7 +36,7 @@ public class SystemOperationsController {
     @GetMapping("/business/{resource}")
     public Result<?> getBusinessPage(
             @PathVariable String resource,
-            PageDTO dto,
+            @Valid PageDTO dto,
             @RequestParam(required = false) Long centerId
     ) {
         return Result.success(service.getBusinessPage(resource, dto, centerId));
@@ -48,7 +49,7 @@ public class SystemOperationsController {
 
     @GetMapping("/operation-logs")
     public Result<Page<SystemOperationLog>> getOperationLogs(
-            PageDTO dto,
+            @Valid PageDTO dto,
             @RequestParam(required = false) String role,
             @RequestParam(required = false) Long centerId,
             @RequestParam(required = false) String action,

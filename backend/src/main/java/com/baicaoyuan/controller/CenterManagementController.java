@@ -47,7 +47,7 @@ public class CenterManagementController {
     }
 
     @GetMapping("/staff")
-    public Result<?> getStaff(PageDTO dto) {
+    public Result<?> getStaff(@Valid PageDTO dto) {
         return Result.success(service.getStaff(dto));
     }
 
@@ -96,7 +96,7 @@ public class CenterManagementController {
     }
 
     @GetMapping("/tasks")
-    public Result<?> getTasks(PageDTO dto) {
+    public Result<?> getTasks(@Valid PageDTO dto) {
         return Result.success(service.getTasks(dto));
     }
 

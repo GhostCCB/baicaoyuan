@@ -4,9 +4,11 @@ import com.baicaoyuan.common.ErrorCode;
 import com.baicaoyuan.common.Result;
 import com.baicaoyuan.controller.AuthController;
 import com.baicaoyuan.dto.LoginDTO;
+import com.baicaoyuan.dto.PageDTO;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
+import org.springframework.validation.BindException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -60,5 +62,20 @@ class GlobalExceptionHandlerTest {
                 "username", "请输入用户名",
                 "password", "请输入密码"
         ), body.getData());
+    }
+
+    @Test
+    void bindErrorReturnsStableFieldMapForQueryParameters() {
+        BindException bindException = new BindException(new PageDTO(), "pageDTO");
+        bindException.addError(new FieldError("pageDTO", "current", "页码必须大于等于1"));
+
+        var response = handler.bindError(bindException);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        Result<Map<String, String>> body = response.getBody();
+        assertNotNull(body);
+        assertEquals("400", body.getCode());
+        assertEquals("请求参数不合法", body.getMsg());
+        assertEquals(Map.of("current", "页码必须大于等于1"), body.getData());
     }
 }
