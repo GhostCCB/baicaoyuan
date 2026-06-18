@@ -5,6 +5,7 @@ import com.baicaoyuan.dto.CenterDTO;
 import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.service.CenterService;
 import com.baicaoyuan.vo.CenterVO;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
+@Tag(name = "系统机构管理")
 @RestController
 @RequestMapping("/system/centers")
 @PreAuthorize("hasAuthority('admin')")

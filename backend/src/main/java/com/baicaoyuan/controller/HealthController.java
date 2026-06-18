@@ -6,6 +6,7 @@ import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.service.HealthService;
 import com.baicaoyuan.vo.AlertVO;
 import com.baicaoyuan.vo.HealthDataVO;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
+@Tag(name = "健康数据")
 @RestController
 @RequestMapping("/health")
 public class HealthController {

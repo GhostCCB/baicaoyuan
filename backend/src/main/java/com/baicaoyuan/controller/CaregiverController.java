@@ -7,6 +7,7 @@ import com.baicaoyuan.service.CaregiverService;
 import com.baicaoyuan.vo.FamilyMessageVO;
 import com.baicaoyuan.vo.ActivityParticipantVO;
 import com.baicaoyuan.vo.TaskVO;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+@Tag(name = "护工端")
 @RestController
 @RequestMapping("/caregiver")
 public class CaregiverController {

@@ -8,11 +8,13 @@ import com.baicaoyuan.service.ActivityService;
 import com.baicaoyuan.vo.ActivityParticipantVO;
 import com.baicaoyuan.vo.ActivityVO;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "机构活动管理")
 @RestController
 @RequestMapping("/center/activities")
 @PreAuthorize("hasAuthority('center_admin')")

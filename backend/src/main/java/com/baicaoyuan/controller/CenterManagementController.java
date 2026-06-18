@@ -11,6 +11,7 @@ import com.baicaoyuan.service.AiSuggestionService;
 import com.baicaoyuan.service.CenterManagementService;
 import com.baicaoyuan.vo.FamilyMessageVO;
 import com.baicaoyuan.vo.ManagementAiSuggestionVO;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 
+@Tag(name = "机构管理者")
 @RestController
 @RequestMapping("/center")
 @PreAuthorize("hasAuthority('center_admin')")

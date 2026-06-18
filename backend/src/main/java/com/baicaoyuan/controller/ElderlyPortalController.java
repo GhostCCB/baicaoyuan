@@ -7,6 +7,7 @@ import com.baicaoyuan.vo.ElderlyVO;
 import com.baicaoyuan.vo.FamilyActivityVO;
 import com.baicaoyuan.vo.FamilyMessageVO;
 import com.baicaoyuan.vo.HealthDataVO;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 
+@Tag(name = "老人端")
 @RestController
 @RequestMapping("/elderly")
 @PreAuthorize("hasAuthority('elderly')")

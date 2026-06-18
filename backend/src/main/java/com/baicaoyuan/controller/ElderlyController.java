@@ -5,11 +5,13 @@ import com.baicaoyuan.dto.ElderlyDTO;
 import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.service.ElderlyService;
 import com.baicaoyuan.vo.ElderlyVO;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "机构老人档案")
 @RestController
 @RequestMapping("/center/elderly")
 @PreAuthorize("hasAuthority('center_admin')")

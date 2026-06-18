@@ -8,10 +8,12 @@ import com.baicaoyuan.service.AuthService;
 import com.baicaoyuan.vo.CaptchaVO;
 import com.baicaoyuan.vo.LoginVO;
 import com.baicaoyuan.vo.UserVO;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "认证与账号")
 @RestController
 @RequestMapping("/auth")
 public class AuthController {

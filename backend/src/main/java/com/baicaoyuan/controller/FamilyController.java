@@ -11,6 +11,7 @@ import com.baicaoyuan.vo.FamilyMessageVO;
 import com.baicaoyuan.vo.FamilyNotificationVO;
 import com.baicaoyuan.vo.HealthDataVO;
 import com.baicaoyuan.vo.HealthReportVO;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+@Tag(name = "家属端")
 @RestController
 @RequestMapping("/family")
 @PreAuthorize("hasAuthority('family')")

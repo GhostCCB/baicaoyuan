@@ -4,11 +4,13 @@ import com.baicaoyuan.common.Result;
 import com.baicaoyuan.dto.PageDTO;
 import com.baicaoyuan.service.UserService;
 import com.baicaoyuan.vo.UserVO;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+@Tag(name = "系统账号管理")
 @RestController
 @RequestMapping("/system/users")
 @PreAuthorize("hasAuthority('admin')")
