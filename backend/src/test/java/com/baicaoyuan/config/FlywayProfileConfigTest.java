@@ -6,6 +6,10 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.DriverManager;
+import java.util.Comparator;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -40,6 +44,27 @@ class FlywayProfileConfigTest {
         assertTrue(Files.isRegularFile(root.resolve("src/main/resources/db/migration/mysql/V1__baseline_schema.sql")));
         assertTrue(Files.isRegularFile(root.resolve("src/main/resources/db/migration/mysql/V2__caregiver_operations.sql")));
         assertTrue(Files.isRegularFile(root.resolve("src/main/resources/db/migration/mysql/V3__activity_feedback.sql")));
+        assertTrue(Files.isRegularFile(root.resolve("src/main/resources/db/migration/mysql/V4__reports_and_announcements.sql")));
+    }
+
+    @Test
+    void legacySqlScriptsAreArchivedOutsideActiveInitializationPath() {
+        assertTrue(Files.notExists(root.resolve("src/main/resources/sql")));
+        assertTrue(Files.isRegularFile(root.resolve("src/main/resources/db/legacy/init-h2.sql")));
+        assertTrue(Files.isRegularFile(root.resolve("src/main/resources/db/legacy/init.sql")));
+        assertTrue(Files.isRegularFile(root.resolve("src/main/resources/db/legacy/init_test_data.sql")));
+        assertTrue(Files.isRegularFile(root.resolve("src/main/resources/db/legacy/upgrade-2026-06-12-caregiver-operations.sql")));
+        assertTrue(Files.isRegularFile(root.resolve("src/main/resources/db/legacy/upgrade-2026-06-17-activity-feedback.sql")));
+    }
+
+    @Test
+    void mysqlMigrationsCoverEntityTablesUsedByApplication() throws Exception {
+        String mysqlMigrations = readAllSqlFiles("src/main/resources/db/migration/mysql");
+        List<String> entityTables = scanEntityTableNames();
+
+        for (String table : entityTables) {
+            assertTrue(containsCreateTable(mysqlMigrations, table), "MySQL migrations should create " + table);
+        }
     }
 
     @Test
@@ -67,6 +92,47 @@ class FlywayProfileConfigTest {
 
     private String read(String relativePath) throws Exception {
         return Files.readString(root.resolve(relativePath));
+    }
+
+    private boolean containsCreateTable(String sql, String tableName) {
+        Pattern pattern = Pattern.compile(
+                "(?is)\\bcreate\\s+table\\s+(?:if\\s+not\\s+exists\\s+)?`?" + Pattern.quote(tableName) + "`?\\s*\\("
+        );
+        return pattern.matcher(sql).find();
+    }
+
+    private String readAllSqlFiles(String relativeDirectory) throws Exception {
+        Path directory = root.resolve(relativeDirectory);
+        try (Stream<Path> files = Files.list(directory)) {
+            StringBuilder sql = new StringBuilder();
+            for (Path path : files
+                    .filter(file -> file.getFileName().toString().matches("V\\d+__.+\\.sql"))
+                    .sorted(Comparator.comparing(Path::getFileName))
+                    .toList()) {
+                sql.append(Files.readString(path)).append('\n');
+            }
+            return sql.toString();
+        }
+    }
+
+    private List<String> scanEntityTableNames() throws Exception {
+        Path entityDirectory = root.resolve("src/main/java/com/baicaoyuan/entity");
+        Pattern tableNamePattern = Pattern.compile("@TableName\\(\"([^\"]+)\"\\)");
+        try (Stream<Path> files = Files.list(entityDirectory)) {
+            return files
+                    .filter(file -> file.getFileName().toString().endsWith(".java"))
+                    .map(path -> {
+                        try {
+                            var matcher = tableNamePattern.matcher(Files.readString(path));
+                            return matcher.find() ? matcher.group(1) : null;
+                        } catch (Exception e) {
+                            throw new IllegalStateException("Failed to scan entity table name from " + path, e);
+                        }
+                    })
+                    .filter(table -> table != null && !table.isBlank())
+                    .sorted()
+                    .toList();
+        }
     }
 
     private int count(java.sql.Statement statement, String sql) throws Exception {
