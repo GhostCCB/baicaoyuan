@@ -58,6 +58,24 @@ class FlywayProfileConfigTest {
     }
 
     @Test
+    void productionMigrationRunbookCoversBackupRollbackAndVerification() throws Exception {
+        Path runbook = root.getParent().resolve("docs/数据库迁移与回滚手册.md");
+        assertTrue(Files.isRegularFile(runbook));
+
+        String content = Files.readString(runbook);
+        assertTrue(content.contains("## 1. 适用范围"));
+        assertTrue(content.contains("## 2. 上线前备份"));
+        assertTrue(content.contains("## 3. 迁移执行流程"));
+        assertTrue(content.contains("## 4. 失败回滚流程"));
+        assertTrue(content.contains("## 5. 上线后验收"));
+        assertTrue(content.contains("## 6. 记录与责任人"));
+        assertTrue(content.contains("mysqldump"));
+        assertTrue(content.contains("flyway_schema_history"));
+        assertTrue(content.contains("baseline-on-migrate"));
+        assertTrue(content.contains("validate-on-migrate"));
+    }
+
+    @Test
     void mysqlMigrationsCoverEntityTablesUsedByApplication() throws Exception {
         String mysqlMigrations = readAllSqlFiles("src/main/resources/db/migration/mysql");
         List<String> entityTables = scanEntityTableNames();
