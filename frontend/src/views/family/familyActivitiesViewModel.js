@@ -38,6 +38,9 @@ export function activityActionLabel(activity) {
 }
 
 export function activityActionType(activity) {
+  if (isClosedActivity(activity)) {
+    return 'info'
+  }
   if (canCancelActivity(activity)) {
     return 'danger'
   }
@@ -48,7 +51,7 @@ export function activityActionType(activity) {
 }
 
 export function isActivityActionDisabled(activity) {
-  return activity?.participationStatus === 'signed'
+  return activity?.participationStatus === 'signed' || isClosedActivity(activity)
 }
 
 export function shouldShowActivityFeedback(activity) {
@@ -57,4 +60,8 @@ export function shouldShowActivityFeedback(activity) {
 
 export function activityFeedbackText(activity) {
   return activity?.summary || '活动回顾待补充'
+}
+
+function isClosedActivity(activity = {}) {
+  return ['finished', 'cancelled'].includes(activity.status)
 }
