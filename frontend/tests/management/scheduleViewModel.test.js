@@ -30,6 +30,18 @@ test('buildScheduleCards maps caregiver names and shift text for calendar cards'
   assert.equal(cards[1].shiftText, '夜班')
 })
 
+test('buildScheduleCards sorts shifts on the same day by business order', () => {
+  const cards = buildScheduleCards([
+    { id: 1, workDate: '2026-06-12', shiftType: 'night' },
+    { id: 2, workDate: '2026-06-12', shiftType: 'rest' },
+    { id: 3, workDate: '2026-06-12', shiftType: 'day' },
+    { id: 4, workDate: '2026-06-12', shiftType: 'morning' },
+    { id: 5, workDate: '2026-06-12', shiftType: 'evening' },
+  ])
+
+  assert.deepEqual(cards.map(card => card.shiftText), ['早班', '白班', '晚班', '夜班', '休息'])
+})
+
 test('task type helpers distinguish activity tasks from resident care tasks', () => {
   assert.equal(isActivityTaskType('activity_host'), true)
   assert.equal(isActivityTaskType('activity_assist'), true)

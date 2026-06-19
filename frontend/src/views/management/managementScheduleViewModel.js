@@ -1,9 +1,18 @@
+const SHIFT_BUSINESS_ORDER = {
+  morning: 0,
+  day: 1,
+  evening: 2,
+  night: 3,
+  rest: 4,
+}
+
 export function shiftName(shiftType) {
   const mapping = {
     day: '白班',
     morning: '早班',
     evening: '晚班',
     night: '夜班',
+    rest: '休息',
   }
   return mapping[shiftType] || shiftType || '未排班'
 }
@@ -15,12 +24,32 @@ export function staffName(staff = [], caregiverId) {
 
 export function buildScheduleCards(schedules = [], staff = []) {
   return [...schedules]
-    .sort((left, right) => `${left.workDate || ''}${left.shiftType || ''}`.localeCompare(`${right.workDate || ''}${right.shiftType || ''}`))
+    .sort(compareScheduleCards)
     .map(schedule => ({
       ...schedule,
       caregiverName: staffName(staff, schedule.caregiverId),
       shiftText: shiftName(schedule.shiftType),
     }))
+}
+
+function compareScheduleCards(left, right) {
+  const dateCompare = String(left.workDate || '').localeCompare(String(right.workDate || ''))
+  if (dateCompare !== 0) {
+    return dateCompare
+  }
+
+  const shiftCompare = shiftOrder(left.shiftType) - shiftOrder(right.shiftType)
+  if (shiftCompare !== 0) {
+    return shiftCompare
+  }
+
+  return String(left.shiftType || '').localeCompare(String(right.shiftType || ''))
+}
+
+function shiftOrder(shiftType) {
+  return Object.prototype.hasOwnProperty.call(SHIFT_BUSINESS_ORDER, shiftType)
+    ? SHIFT_BUSINESS_ORDER[shiftType]
+    : Number.MAX_SAFE_INTEGER
 }
 
 export function aiSuggestionBadgeType(priority) {
