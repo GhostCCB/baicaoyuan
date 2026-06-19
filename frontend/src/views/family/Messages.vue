@@ -97,7 +97,7 @@
         <div v-if="filteredConversations.length" class="conversation-list">
           <article
             v-for="conversation in filteredConversations"
-            :key="conversation.targetType"
+            :key="conversation.conversationKey || conversation.targetType"
             class="conversation-card"
           >
             <div class="conversation-card__top">

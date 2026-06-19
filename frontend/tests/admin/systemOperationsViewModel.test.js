@@ -31,6 +31,54 @@ test('buildHealthCards includes frontend version and marks degraded services', (
   })
 })
 
+test('buildHealthCards maps actuator UP health payload to an all green status', () => {
+  const cards = buildHealthCards({
+    status: 'UP',
+    components: {
+      db: {
+        status: 'UP',
+        detail: 'MySQL ready',
+      },
+      redis: {
+        status: 'UP',
+        detail: 'Redis ready',
+      },
+    },
+  }, '0.0.1')
+
+  assert.deepEqual(cards.map(card => ({
+    key: card.key,
+    status: card.status,
+    description: card.description,
+  })), [
+    {
+      key: 'application',
+      status: 'UP',
+      description: 'Spring Boot API',
+    },
+    {
+      key: 'frontend',
+      status: 'UP',
+      description: 'Vue 前端 0.0.1',
+    },
+    {
+      key: 'database',
+      status: 'UP',
+      description: 'MySQL ready',
+    },
+    {
+      key: 'redis',
+      status: 'UP',
+      description: 'Redis ready',
+    },
+  ])
+  assert.deepEqual(overallHealthStatus(cards), {
+    status: 'UP',
+    label: '运行正常',
+    type: 'success',
+  })
+})
+
 test('operationRiskTag highlights failed and sensitive operations', () => {
   assert.deepEqual(operationRiskTag({
     action: 'DELETE',

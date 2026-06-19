@@ -39,13 +39,15 @@ export function messageDirectionText(message = {}) {
 export function buildFamilyMessageConversations(messages = []) {
   const grouped = new Map()
 
-  for (const message of messages) {
+  for (const message of [...messages].sort((a, b) => timeValue(a.createTime) - timeValue(b.createTime))) {
     const targetType = baseTargetType(message.targetType)
     if (!targetType) {
       continue
     }
-    if (!grouped.has(targetType)) {
-      grouped.set(targetType, {
+    const conversationKey = resolveConversationKey(message, targetType, grouped)
+    if (!grouped.has(conversationKey)) {
+      grouped.set(conversationKey, {
+        conversationKey,
         targetType,
         targetName: messageTargetName(targetType),
         counterpartName: '',
@@ -53,7 +55,7 @@ export function buildFamilyMessageConversations(messages = []) {
       })
     }
 
-    const conversation = grouped.get(targetType)
+    const conversation = grouped.get(conversationKey)
     if (!conversation.counterpartName && !message.targetType?.endsWith('_reply')) {
       conversation.counterpartName = message.receiverName || messageTargetName(targetType)
     }
@@ -116,6 +118,17 @@ function baseTargetType(targetType) {
     return 'manager'
   }
   return ''
+}
+
+function resolveConversationKey(message, targetType, grouped) {
+  if (message.targetType?.endsWith('_reply')) {
+    const existingKeys = [...grouped.entries()]
+      .filter(([, conversation]) => conversation.targetType === targetType)
+      .map(([key]) => key)
+    return existingKeys.length === 1 ? existingKeys[0] : `${targetType}:reply`
+  }
+
+  return `${targetType}:${message.receiverUserId || message.receiverName || 'default'}`
 }
 
 function timeValue(createTime) {

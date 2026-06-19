@@ -78,6 +78,39 @@ test('buildFamilyMessageConversations groups questions and replies by recipient'
   assert.equal(conversations[1].replyStatus, 'pending')
 })
 
+test('buildFamilyMessageConversations keeps different caregiver recipients isolated', () => {
+  const conversations = buildFamilyMessageConversations([
+    {
+      id: 1,
+      targetType: 'caregiver',
+      receiverUserId: 3,
+      receiverName: '护工张三',
+      content: '今天上午状态怎么样',
+      status: 'sent',
+      createTime: '2026-06-11T09:00:00',
+    },
+    {
+      id: 2,
+      targetType: 'caregiver',
+      receiverUserId: 6,
+      receiverName: '护工赵六',
+      content: '下午康复训练辛苦了',
+      status: 'sent',
+      createTime: '2026-06-11T15:00:00',
+    },
+  ])
+
+  assert.equal(conversations.length, 2)
+  assert.deepEqual(
+    conversations.map(item => item.counterpartName),
+    ['护工赵六', '护工张三'],
+  )
+  assert.deepEqual(
+    conversations.map(item => item.messages.map(message => message.receiverUserId)),
+    [[6], [3]],
+  )
+})
+
 test('filterFamilyConversations supports read and reply status filters', () => {
   const conversations = buildFamilyMessageConversations([
     { id: 1, targetType: 'caregiver', receiverUserId: 3, receiverName: '护工张三', status: 'replied', createTime: '2026-06-11T09:00:00' },

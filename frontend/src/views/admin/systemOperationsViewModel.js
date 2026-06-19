@@ -1,10 +1,11 @@
 export function buildHealthCards(health = {}, frontendVersion = 'dev') {
   const components = health.components || {}
+  const databaseComponent = components.database || components.db
   return [
     {
       key: 'application',
       name: '应用服务',
-      status: normalizeStatus(components.application?.status || health.application),
+      status: normalizeStatus(components.application?.status || health.application || health.status),
       description: components.application?.detail || 'Spring Boot API',
     },
     {
@@ -16,8 +17,8 @@ export function buildHealthCards(health = {}, frontendVersion = 'dev') {
     {
       key: 'database',
       name: '业务数据库',
-      status: normalizeStatus(components.database?.status || health.database),
-      description: components.database?.detail || 'MySQL / H2 数据连接',
+      status: normalizeStatus(databaseComponent?.status || health.database),
+      description: databaseComponent?.detail || 'MySQL / H2 数据连接',
     },
     {
       key: 'redis',
