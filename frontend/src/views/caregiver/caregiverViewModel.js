@@ -153,6 +153,7 @@ export function buildTodayScheduleSummary(schedules = [], today = new Date()) {
     }
   }
 
+  const noAttendanceRequired = schedule.status === 'leave' || schedule.status === 'rest' || schedule.shiftType === 'rest'
   const signIn = clockText(schedule.signInTime) || '待签到'
   const signOut = clockText(schedule.signOutTime) || '待签退'
   return {
@@ -161,7 +162,7 @@ export function buildTodayScheduleSummary(schedules = [], today = new Date()) {
     statusText: schedule.statusName || scheduleStatusText(schedule.status),
     statusType: scheduleStatusType(schedule.status),
     period: formatSchedulePeriod(schedule),
-    attendanceText: `签到 ${signIn} · 签退 ${signOut}`,
+    attendanceText: noAttendanceRequired ? '无需签到签退' : `签到 ${signIn} · 签退 ${signOut}`,
     actionHint: scheduleActionHint(schedule.status),
   }
 }

@@ -120,6 +120,22 @@ test('buildTodayScheduleSummary describes shift and attendance status for dashbo
   assert.equal(rest.attendanceText, '无需签到签退')
 })
 
+test('buildTodayScheduleSummary does not ask caregivers to clock leave schedules', () => {
+  const summary = buildTodayScheduleSummary([
+    {
+      id: 4,
+      workDate: '2026-06-15',
+      shiftType: 'day',
+      status: 'leave',
+    },
+  ], '2026-06-15')
+
+  assert.equal(summary.statusText, '请假')
+  assert.equal(summary.period, '按请假记录')
+  assert.equal(summary.attendanceText, '无需签到签退')
+  assert.equal(summary.actionHint, '请假状态，无需打卡。')
+})
+
 test('buildActivityTaskHighlights extracts pending activity work with role and time', () => {
   const highlights = buildActivityTaskHighlights([
     { id: 1, status: 'completed', activityTitle: '书法雅集', title: '整理作品' },

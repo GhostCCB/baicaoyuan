@@ -6,6 +6,7 @@ import com.baicaoyuan.entity.SystemConfig;
 import com.baicaoyuan.entity.SystemOperationLog;
 import com.baicaoyuan.service.SystemOperationsService;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,11 +31,13 @@ public class SystemOperationsController {
 
     private final SystemOperationsService service;
 
+    @Operation(summary = "获取系统运维驾驶舱")
     @GetMapping("/dashboard")
     public Result<Map<String, Object>> getDashboard() {
         return Result.success(service.getDashboard());
     }
 
+    @Operation(summary = "获取系统业务只读分页")
     @GetMapping("/business/{resource}")
     public Result<?> getBusinessPage(
             @PathVariable String resource,
@@ -44,11 +47,13 @@ public class SystemOperationsController {
         return Result.success(service.getBusinessPage(resource, dto, centerId));
     }
 
+    @Operation(summary = "获取系统健康状态")
     @GetMapping("/health")
     public Result<Map<String, Object>> getSystemHealth() {
         return Result.success(service.getSystemHealth());
     }
 
+    @Operation(summary = "获取系统操作日志")
     @GetMapping("/operation-logs")
     public Result<Page<SystemOperationLog>> getOperationLogs(
             @Valid PageDTO dto,
@@ -62,11 +67,13 @@ public class SystemOperationsController {
         return Result.success(service.getOperationLogs(dto, role, centerId, action, resourceType, requestMethod, riskLevel));
     }
 
+    @Operation(summary = "获取系统配置")
     @GetMapping("/configs")
     public Result<List<SystemConfig>> getConfigs() {
         return Result.success(service.getConfigs());
     }
 
+    @Operation(summary = "更新系统配置")
     @PutMapping("/configs/{id}")
     public Result<Void> updateConfig(@PathVariable Long id, @RequestBody Map<String, String> body) {
         service.updateConfig(id, body.get("value"));

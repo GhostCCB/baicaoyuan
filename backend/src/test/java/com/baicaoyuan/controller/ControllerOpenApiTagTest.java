@@ -23,7 +23,8 @@ class ControllerOpenApiTagTest {
                 Map.entry(HealthController.class, "健康数据"),
                 Map.entry(SystemOperationsController.class, "系统管理员运维"),
                 Map.entry(CenterController.class, "系统机构管理"),
-                Map.entry(UserController.class, "系统账号管理")
+                Map.entry(UserController.class, "系统账号管理"),
+                Map.entry(FileController.class, "文件上传")
         );
 
         expectedTags.forEach((controller, expectedName) -> {

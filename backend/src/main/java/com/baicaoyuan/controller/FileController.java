@@ -3,6 +3,8 @@ package com.baicaoyuan.controller;
 import com.baicaoyuan.common.Result;
 import io.minio.*;
 import io.minio.http.Method;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
@@ -10,6 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.UUID;
 
+@Tag(name = "文件上传")
 @RestController
 @RequestMapping("/upload")
 public class FileController {
@@ -20,6 +23,7 @@ public class FileController {
     @Value("${minio.bucket}")
     private String bucket;
 
+    @Operation(summary = "上传文件并返回临时访问地址")
     @PostMapping
     public Result<String> upload(@RequestParam("file") MultipartFile file) {
         try {
@@ -59,6 +63,7 @@ public class FileController {
         }
     }
 
+    @Operation(summary = "删除已上传文件")
     @DeleteMapping
     public Result<Void> delete(@RequestParam String objectName) {
         try {
