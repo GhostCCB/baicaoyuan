@@ -13,6 +13,18 @@ export function login(data) {
 }
 
 /**
+ * 注册家属账号
+ * @param {Object} data { username, password, realName, phone, email, gender }
+ */
+export function register(data) {
+  return request({
+    url: '/auth/register',
+    method: 'post',
+    data,
+  })
+}
+
+/**
  * 获取验证码
  */
 export function getCaptcha() {

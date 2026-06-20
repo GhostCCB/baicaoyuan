@@ -34,17 +34,26 @@ class AuthServiceRegistrationTest {
     private AuthServiceImpl authService;
 
     @Test
-    void publicRegistrationCannotGrantAdministratorRole() {
+    void publicRegistrationNormalizesFamilyAccountAndCannotGrantAdministratorRole() {
         RegisterDTO dto = new RegisterDTO();
-        dto.setUsername("new-family");
-        dto.setPassword("password");
+        dto.setUsername(" new-family ");
+        dto.setPassword(" password123 ");
+        dto.setRealName(" 王小明 ");
+        dto.setPhone(" 13900000001 ");
+        dto.setEmail(" family@example.com ");
         dto.setRole(RoleConstants.ADMIN);
-        when(passwordEncoder.encode("password")).thenReturn("encoded");
+        when(passwordEncoder.encode("password123")).thenReturn("encoded");
 
         authService.register(dto);
 
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
         verify(userMapper).insert(captor.capture());
-        assertEquals(RoleConstants.FAMILY, captor.getValue().getRole());
+        User saved = captor.getValue();
+        assertEquals("new-family", saved.getUsername());
+        assertEquals("王小明", saved.getRealName());
+        assertEquals("13900000001", saved.getPhone());
+        assertEquals("family@example.com", saved.getEmail());
+        assertEquals(RoleConstants.FAMILY, saved.getRole());
+        assertEquals(1, saved.getStatus());
     }
 }

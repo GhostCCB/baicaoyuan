@@ -1,6 +1,6 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import SockJS from 'sockjs-client'
-import Stomp from 'stompjs'
+import stompModule from 'stompjs/lib/stomp.js'
 import { ElMessage } from 'element-plus'
 import { useHealthStore } from '@/stores/health'
 import {
@@ -8,6 +8,8 @@ import {
   familyMessagesTopic,
   parseRealtimeMessage,
 } from './realtimeEvents'
+
+const Stomp = stompModule.Stomp || stompModule
 
 /**
  * WebSocket连接管理

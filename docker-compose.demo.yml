@@ -1,0 +1,22 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      AI_PROVIDER: demo
+      AI_API_KEY: demo
+      AI_API_URL: http://localhost
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /api
+        VITE_WS_URL: /ws
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"

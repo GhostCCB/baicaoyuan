@@ -138,17 +138,23 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void register(RegisterDTO dto) {
-        User existUser = userDetailsService.getUserByUsername(dto.getUsername());
+        String username = normalize(dto.getUsername());
+        String password = normalize(dto.getPassword());
+        String realName = normalize(dto.getRealName());
+        String phone = normalize(dto.getPhone());
+        String email = normalize(dto.getEmail());
+
+        User existUser = userDetailsService.getUserByUsername(username);
         if (existUser != null) {
             throw new CustomerException("用户名已存在");
         }
 
         User user = new User();
-        user.setUsername(dto.getUsername());
-        user.setPassword(passwordEncoder.encode(dto.getPassword()));
-        user.setRealName(dto.getRealName());
-        user.setPhone(dto.getPhone());
-        user.setEmail(dto.getEmail());
+        user.setUsername(username);
+        user.setPassword(passwordEncoder.encode(password));
+        user.setRealName(realName);
+        user.setPhone(phone);
+        user.setEmail(email);
         user.setGender(dto.getGender());
         user.setRole(RoleConstants.FAMILY);
         user.setStatus(1);
@@ -218,6 +224,10 @@ public class AuthServiceImpl implements AuthService {
 
     private String captchaKey(String captchaId) {
         return "captcha:" + captchaId;
+    }
+
+    private String normalize(String value) {
+        return value == null ? null : value.trim();
     }
 
     private UserVO convertToUserVO(User user) {

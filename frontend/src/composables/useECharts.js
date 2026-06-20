@@ -1,17 +1,39 @@
 import { ref, onMounted, onUnmounted, watch } from 'vue'
-import * as echarts from 'echarts'
+
+let echartsModule = null
+
+function linearGradient(colorStops) {
+  return {
+    type: 'linear',
+    x: 0,
+    y: 0,
+    x2: 0,
+    y2: 1,
+    colorStops,
+  }
+}
+
+async function loadECharts() {
+  if (!echartsModule) {
+    echartsModule = await import('echarts')
+  }
+  return echartsModule
+}
 
 /**
  * ECharts图表组合式函数
  */
 export function useECharts(elementRef, options = {}) {
   let chartInstance = null
+  let disposed = false
 
   /**
    * 初始化图表
    */
-  function initChart() {
+  async function initChart() {
     if (!elementRef.value) return
+    const echarts = await loadECharts()
+    if (!elementRef.value || disposed) return
     chartInstance = echarts.init(elementRef.value)
     if (options) {
       chartInstance.setOption(options)
@@ -62,11 +84,13 @@ export function useECharts(elementRef, options = {}) {
   }
 
   onMounted(() => {
+    disposed = false
     initChart()
     window.addEventListener('resize', resize)
   })
 
   onUnmounted(() => {
+    disposed = true
     window.removeEventListener('resize', resize)
     dispose()
   })
@@ -114,7 +138,7 @@ export const chartConfigs = {
         lineStyle: { color: '#DC2626', width: 2 },
         itemStyle: { color: '#DC2626' },
         areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          color: linearGradient([
             { offset: 0, color: 'rgba(220, 38, 38, 0.3)' },
             { offset: 1, color: 'rgba(220, 38, 38, 0.05)' },
           ]),
@@ -212,7 +236,7 @@ export const chartConfigs = {
         type: 'bar',
         data: data.map(d => d.value),
         itemStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          color: linearGradient([
             { offset: 0, color: '#0051FF' },
             { offset: 1, color: '#83bff6' },
           ]),

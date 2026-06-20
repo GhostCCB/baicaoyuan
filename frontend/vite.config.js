@@ -1,28 +1,25 @@
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import AutoImport from 'unplugin-auto-import/vite'
-import Components from 'unplugin-vue-components/vite'
-import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
 export default defineConfig({
   plugins: [
     vue(),
-    AutoImport({
-      resolvers: [ElementPlusResolver()],
-    }),
-    Components({
-      resolvers: [
-        ElementPlusResolver({ importStyle: 'sass' })
-      ],
-    }),
   ],
+  define: {
+    global: 'globalThis',
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
     },
   },
   optimizeDeps: {
+    esbuildOptions: {
+      define: {
+        global: 'globalThis',
+      },
+    },
     include: [
       'element-plus/es',
       'element-plus/es/components/base/style/index',
@@ -69,7 +66,26 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    chunkSizeWarningLimit: 1300,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (id.includes('/echarts/') || id.includes('/zrender/')) return 'vendor-echarts'
+          if (id.includes('/element-plus/') || id.includes('/@element-plus/')) return 'vendor-element-plus'
+          if (id.includes('/@phosphor-icons/')) return 'vendor-icons'
+          if (id.includes('/sockjs-client/') || id.includes('/stompjs/')) return 'vendor-realtime'
+          if (id.includes('/vue/') || id.includes('/vue-router/') || id.includes('/pinia/')) return 'vendor-vue'
+          return 'vendor'
+        },
+      },
+    },
+  },
   css: {
+    postcss: {
+      plugins: []
+    },
     preprocessorOptions: {
       scss: {
         quietDeps: true,

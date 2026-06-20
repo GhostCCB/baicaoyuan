@@ -4,7 +4,6 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue'
-import * as echarts from 'echarts'
 
 const props = defineProps({
   option: {
@@ -23,9 +22,20 @@ const props = defineProps({
 
 const chartRef = ref(null)
 let chartInstance = null
+let echartsModule = null
+let disposed = false
 
-function initChart() {
+async function loadECharts() {
+  if (!echartsModule) {
+    echartsModule = await import('echarts')
+  }
+  return echartsModule
+}
+
+async function initChart() {
   if (!chartRef.value) return
+  const echarts = await loadECharts()
+  if (!chartRef.value || disposed) return
   chartInstance = echarts.init(chartRef.value)
   chartInstance.setOption(props.option)
 }
@@ -37,19 +47,26 @@ function resize() {
 watch(
   () => props.option,
   (newOption) => {
-    chartInstance?.setOption(newOption)
+    if (chartInstance) {
+      chartInstance.setOption(newOption)
+    } else {
+      initChart()
+    }
   },
   { deep: true }
 )
 
 onMounted(() => {
+  disposed = false
   initChart()
   window.addEventListener('resize', resize)
 })
 
 onUnmounted(() => {
+  disposed = true
   window.removeEventListener('resize', resize)
   chartInstance?.dispose()
+  chartInstance = null
 })
 </script>
 

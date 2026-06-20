@@ -12,14 +12,26 @@ target/
 dist/
 build/
 
-# 个人文档与本地协作配置
+# 项目文档保留，个人笔记默认忽略
 *.md
+!README.md
+!演示流程.md
+!项目开发优先级清单.md
+!docs/*.md
 .claude/
 .superpowers/
+docs/superpowers/
+
+# 大视频资源不直接进入 Git；最终按 Git LFS 或对象存储处理
+*.mp4
+*.mov
+*.m4v
+*.avi
 
 # 环境变量（包含密钥）
 .env
 .env.local
+.env.*.local
 
 # 临时图片素材
 /*.png

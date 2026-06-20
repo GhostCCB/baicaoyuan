@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '../../..')
@@ -33,6 +33,45 @@ test('project has local startup scripts for demo development', () => {
   assert.match(demoScript, /spring-boot\.run\.profiles=demo/)
 })
 
+test('project has Docker entrypoints for demo and full development stacks', () => {
+  for (const path of [
+    'backend/Dockerfile',
+    'backend/.dockerignore',
+    'frontend/Dockerfile',
+    'frontend/.dockerignore',
+    'frontend/nginx.conf',
+    'docker-compose.yml',
+    'docker-compose.demo.yml'
+  ]) {
+    assertFile(path)
+  }
+
+  const backendDockerfile = readProjectFile('backend/Dockerfile')
+  const frontendDockerfile = readProjectFile('frontend/Dockerfile')
+  const nginxConfig = readProjectFile('frontend/nginx.conf')
+  const devCompose = readProjectFile('docker-compose.yml')
+  const demoCompose = readProjectFile('docker-compose.demo.yml')
+  const devConfig = readProjectFile('backend/src/main/resources/application-dev.yml')
+  const wrapperConfig = readProjectFile('backend/.mvn/wrapper/maven-wrapper.properties')
+
+  assert.match(backendDockerfile, /eclipse-temurin:21-jdk/)
+  assert.match(backendDockerfile, /SPRING_PROFILES_ACTIVE=demo/)
+  assert.match(wrapperConfig, /distributionType=only-script/)
+  assert.match(frontendDockerfile, /node:22-alpine/)
+  assert.match(frontendDockerfile, /VITE_WS_URL/)
+  assert.match(nginxConfig, /proxy_pass http:\/\/backend:8080\//)
+  assert.match(nginxConfig, /proxy_pass http:\/\/backend:8080\/ws\//)
+  assert.match(nginxConfig, /try_files \$uri \$uri\/ \/index\.html/)
+  assert.match(devCompose, /mysql:8\.4/)
+  assert.match(devCompose, /rabbitmq:3-management-alpine/)
+  assert.match(devCompose, /minio\/minio:latest/)
+  assert.match(devCompose, /DB_URL: jdbc:mysql:\/\/mysql:3306\/baicaoyuan/)
+  assert.match(devCompose, /AI_PROVIDER: demo/)
+  assert.match(demoCompose, /SPRING_PROFILES_ACTIVE: demo/)
+  assert.match(demoCompose, /VITE_API_BASE_URL: \/api/)
+  assert.match(devConfig, /\$\{DB_URL:jdbc:mysql:\/\/localhost:3306\/baicaoyuan/)
+})
+
 test('frontend has environment files and npm test scripts', () => {
   assertFile('frontend/.env.development')
   assertFile('frontend/.env.production')
@@ -42,6 +81,40 @@ test('frontend has environment files and npm test scripts', () => {
   assert.equal(packageJson.scripts['test:demo'], 'node --test "tests/project/*.test.js"')
   assert.equal(packageJson.scripts['test:watch'], 'node --test --watch "tests/**/*.test.js"')
   assertFile('frontend/tests/project/demoWorkflowSmoke.test.js')
+})
+
+test('frontend build uses project CSS without Tailwind or auto component plugins', () => {
+  const packageJson = JSON.parse(readProjectFile('frontend/package.json'))
+  const packageLock = readProjectFile('frontend/package-lock.json')
+  const viteConfig = readProjectFile('frontend/vite.config.js')
+  const globalCss = readProjectFile('frontend/src/assets/css/global.css')
+
+  const allDependencies = {
+    ...packageJson.dependencies,
+    ...packageJson.devDependencies
+  }
+
+  for (const name of [
+    'tailwindcss',
+    'autoprefixer',
+    'unplugin-auto-import',
+    'unplugin-vue-components'
+  ]) {
+    assert.equal(allDependencies[name], undefined)
+    assert.doesNotMatch(packageLock, new RegExp(`"${name}"`))
+    assert.doesNotMatch(viteConfig, new RegExp(name))
+  }
+
+  assert.equal(allDependencies.postcss, undefined)
+  assert.equal(existsSync(resolve(root, 'frontend/postcss.config.js')), false)
+  assert.equal(existsSync(resolve(root, 'frontend/tailwind.config.js')), false)
+  assert.doesNotMatch(globalCss, /@tailwind/)
+  assert.match(viteConfig, /postcss:\s*\{\s*plugins:\s*\[\]/s)
+  assert.match(viteConfig, /manualChunks/)
+  assert.match(viteConfig, /vendor-echarts/)
+  assert.match(viteConfig, /vendor-element-plus/)
+  assert.match(viteConfig, /define:\s*\{\s*global:\s*'globalThis'/s)
+  assert.match(viteConfig, /optimizeDeps:\s*\{[\s\S]*esbuildOptions:\s*\{[\s\S]*define:\s*\{[\s\S]*global:\s*'globalThis'/)
 })
 
 test('demo seed data tells a complete cross-role care story', () => {
@@ -82,4 +155,27 @@ test('project documents realtime notification integration points', () => {
   assert.match(realtimeDoc, /\/topic\/family\/\{familyUserId\}\/messages/)
   assert.match(realtimeDoc, /RealtimeNotificationService/)
   assert.match(realtimeDoc, /WebSocket 握手鉴权/)
+})
+
+test('project README and collaboration docs describe startup, checks and deferred AI integration', () => {
+  assertFile('README.md')
+  assertFile('docs/部署与协作说明.md')
+
+  const readme = readProjectFile('README.md')
+  const collaborationDoc = readProjectFile('docs/部署与协作说明.md')
+
+  assert.match(readme, /scripts\/start-demo\.sh/)
+  assert.match(readme, /scripts\/start-frontend\.sh/)
+  assert.match(readme, /admin \/ admin123/)
+  assert.match(readme, /center \/ center123/)
+  assert.match(readme, /caregiver \/ caregiver123/)
+  assert.match(readme, /123 \/ 123/)
+  assert.match(readme, /真实 OpenAPI \/ AI API key \/ prompt 接入暂缓/)
+  assert.match(readme, /docs\/部署与协作说明\.md/)
+
+  assert.match(collaborationDoc, /npm run test:demo/)
+  assert.match(collaborationDoc, /\.\/mvnw test/)
+  assert.match(collaborationDoc, /npm run build/)
+  assert.match(collaborationDoc, /git@github\.com:GhostCCB\/baicaoyuan\.git/)
+  assert.match(collaborationDoc, /没有真实 API key/)
 })
