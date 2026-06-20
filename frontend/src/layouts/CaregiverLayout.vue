@@ -75,11 +75,19 @@ import { ElMessage } from 'element-plus'
 import { ArrowDown } from '@element-plus/icons-vue'
 import { getAdminMenu } from '@/config/adminMenus'
 import { useUserStore } from '@/stores/user'
+import { useWebSocket } from '@/composables/useWebSocket'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const menuItems = getAdminMenu('caregiver')
+const {
+  connected: realtimeConnected,
+  connect: connectRealtime,
+  subscribeCaregiverTasks,
+} = useWebSocket({ autoConnect: false })
+let caregiverTaskSubscription = null
+let subscribedCaregiverId = null
 
 const breadcrumbs = computed(() => route.matched
   .map(item => item.meta.title)
@@ -101,6 +109,35 @@ watch(
   (denied) => {
     if (denied === '1') {
       ElMessage.warning('无权访问该区域，已返回护工工作台')
+    }
+  },
+  { immediate: true },
+)
+
+watch(
+  [() => userStore.userInfo?.id, () => userStore.userInfo?.role, realtimeConnected],
+  ([id, role, isConnected]) => {
+    if (caregiverTaskSubscription && subscribedCaregiverId !== id) {
+      caregiverTaskSubscription.unsubscribe?.()
+      caregiverTaskSubscription = null
+      subscribedCaregiverId = null
+    }
+    if (!id || role !== 'caregiver') {
+      return
+    }
+    if (!isConnected) {
+      connectRealtime()
+      return
+    }
+    if (!caregiverTaskSubscription) {
+      caregiverTaskSubscription = subscribeCaregiverTasks(id, (task, event) => {
+        const action = event.eventType === 'created' ? '收到新的护理任务' : '护理任务状态已更新'
+        ElMessage.info(`${action}：${task.title || '请查看任务管理'}`)
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('baicaoyuan:caregiver-task-updated', { detail: { task, event } }))
+        }
+      })
+      subscribedCaregiverId = id
     }
   },
   { immediate: true },

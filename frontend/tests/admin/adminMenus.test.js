@@ -12,6 +12,7 @@ test('institution manager menu contains operations but no system administration'
     '/admin/management/staff',
     '/admin/management/schedules',
     '/admin/management/activities',
+    '/admin/management/announcements',
     '/admin/management/messages',
     '/admin/management/alerts',
   ])
@@ -43,6 +44,7 @@ test('caregiver menu contains daily work links', () => {
     '/caregiver/tasks',
     '/caregiver/schedule',
     '/caregiver/messages',
+    '/caregiver/announcements',
   ])
 })
 

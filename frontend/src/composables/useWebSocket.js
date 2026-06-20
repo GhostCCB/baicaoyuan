@@ -3,15 +3,21 @@ import SockJS from 'sockjs-client'
 import Stomp from 'stompjs'
 import { ElMessage } from 'element-plus'
 import { useHealthStore } from '@/stores/health'
+import {
+  caregiverTasksTopic,
+  familyMessagesTopic,
+  parseRealtimeMessage,
+} from './realtimeEvents'
 
 /**
  * WebSocket连接管理
  */
-export function useWebSocket() {
+export function useWebSocket(options = {}) {
   const stompClient = ref(null)
   const connected = ref(false)
   const healthStore = useHealthStore()
   const subscriptions = ref([])
+  const autoConnect = options.autoConnect !== false
 
   const WS_URL = import.meta.env.VITE_WS_URL || 'http://localhost:8080/ws'
 
@@ -66,9 +72,11 @@ export function useWebSocket() {
     const sub = stompClient.value.subscribe(
       `/topic/health/${elderlyId}`,
       (message) => {
-        const data = JSON.parse(message.body)
+        const event = parseRealtimeMessage(message, 'health_data')
+        if (!event) return
+        const data = event.data
         healthStore.updateRealtimeData(elderlyId, data)
-        callback?.(data)
+        callback?.(data, event)
       }
     )
     subscriptions.value.push(sub)
@@ -87,11 +95,55 @@ export function useWebSocket() {
     const sub = stompClient.value.subscribe(
       '/topic/alerts',
       (message) => {
-        const alert = JSON.parse(message.body)
+        const event = parseRealtimeMessage(message, 'health_alert')
+        if (!event) return
+        const alert = event.data
         healthStore.addAlert(alert)
-        ElMessage.error(`告警: ${alert.message}`)
-        callback?.(alert)
+        ElMessage.error(`告警: ${alert.message || '健康预警'}`)
+        callback?.(alert, event)
       }
+    )
+    subscriptions.value.push(sub)
+    return sub
+  }
+
+  /**
+   * 订阅护工任务变化
+   */
+  function subscribeCaregiverTasks(caregiverId, callback) {
+    if (!stompClient.value || !connected.value) {
+      ElMessage.warning('WebSocket未连接')
+      return
+    }
+
+    const sub = stompClient.value.subscribe(
+      caregiverTasksTopic(caregiverId),
+      (message) => {
+        const event = parseRealtimeMessage(message, 'task_updated')
+        if (!event) return
+        callback?.(event.data, event)
+      },
+    )
+    subscriptions.value.push(sub)
+    return sub
+  }
+
+  /**
+   * 订阅家属消息回复
+   */
+  function subscribeFamilyMessages(familyUserId, callback) {
+    if (!stompClient.value || !connected.value) {
+      ElMessage.warning('WebSocket未连接')
+      return
+    }
+
+    const sub = stompClient.value.subscribe(
+      familyMessagesTopic(familyUserId),
+      (message) => {
+        const event = parseRealtimeMessage(message, 'message_updated')
+        if (!event) return
+        callback?.(event.data, event)
+      },
     )
     subscriptions.value.push(sub)
     return sub
@@ -109,7 +161,9 @@ export function useWebSocket() {
   }
 
   onMounted(() => {
-    connect()
+    if (autoConnect) {
+      connect()
+    }
   })
 
   onUnmounted(() => {
@@ -122,6 +176,8 @@ export function useWebSocket() {
     disconnect,
     subscribeHealthData,
     subscribeAlerts,
+    subscribeCaregiverTasks,
+    subscribeFamilyMessages,
     send,
   }
 }

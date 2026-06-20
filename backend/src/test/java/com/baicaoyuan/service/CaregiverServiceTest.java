@@ -81,6 +81,9 @@ class CaregiverServiceTest {
     @Mock
     private UserMapper userMapper;
 
+    @Mock
+    private RealtimeNotificationService realtimeNotificationService;
+
     @InjectMocks
     private CaregiverServiceImpl caregiverService;
 
@@ -245,6 +248,56 @@ class CaregiverServiceTest {
     }
 
     @Test
+    void completeTaskRecordsCompletionWithServiceClockAndRemark() {
+        when(currentUserService.requireRole(RoleConstants.CAREGIVER)).thenReturn(caregiverUser());
+        caregiverService.setClock(Clock.fixed(
+                LocalDateTime.of(2026, 6, 8, 10, 15).atZone(ZoneId.systemDefault()).toInstant(),
+                ZoneId.systemDefault()
+        ));
+        when(taskMapper.selectOne(any())).thenReturn(task(10L, 3L, 1L, "health_check", "pending"));
+
+        caregiverService.completeTask(10L, "血压复测已完成。");
+
+        var taskCaptor = org.mockito.ArgumentCaptor.forClass(CaregiverTask.class);
+        verify(taskMapper).updateById(taskCaptor.capture());
+        CaregiverTask task = taskCaptor.getValue();
+        assertEquals("completed", task.getStatus());
+        assertEquals(LocalDateTime.of(2026, 6, 8, 10, 15), task.getCompletedTime());
+        assertEquals("血压复测已完成。", task.getRemark());
+    }
+
+    @Test
+    void completeTaskPublishesRealtimeTaskChangeForCaregiver() {
+        when(currentUserService.requireRole(RoleConstants.CAREGIVER)).thenReturn(caregiverUser());
+        CaregiverTask pendingTask = task(10L, 3L, 1L, "health_check", "pending");
+        when(taskMapper.selectOne(any())).thenReturn(pendingTask);
+
+        caregiverService.completeTask(10L, "血压复测已完成。");
+
+        verify(realtimeNotificationService).publishCaregiverTask(pendingTask, "completed");
+    }
+
+    @Test
+    void completeTaskRejectsCancelledTask() {
+        when(currentUserService.requireRole(RoleConstants.CAREGIVER)).thenReturn(caregiverUser());
+        when(taskMapper.selectOne(any())).thenReturn(task(10L, 3L, 1L, "health_check", "cancelled"));
+
+        assertThrows(CustomerException.class, () -> caregiverService.completeTask(10L, "尝试恢复完成"));
+
+        verify(taskMapper, never()).updateById(any(CaregiverTask.class));
+    }
+
+    @Test
+    void cancelTaskRejectsCompletedTask() {
+        when(currentUserService.requireRole(RoleConstants.CAREGIVER)).thenReturn(caregiverUser());
+        when(taskMapper.selectOne(any())).thenReturn(task(10L, 3L, 1L, "health_check", "completed"));
+
+        assertThrows(CustomerException.class, () -> caregiverService.cancelTask(10L, "误操作取消"));
+
+        verify(taskMapper, never()).updateById(any(CaregiverTask.class));
+    }
+
+    @Test
     void getScheduleReturnsOnlyCurrentCaregiverSchedule() {
         when(currentUserService.requireRole(RoleConstants.CAREGIVER)).thenReturn(caregiverUser());
         when(scheduleMapper.selectList(any())).thenReturn(List.of(schedule()));
@@ -340,6 +393,18 @@ class CaregiverServiceTest {
         verify(familyMessageMapper).updateById(originalCaptor.capture());
         assertEquals(30L, originalCaptor.getValue().getId());
         assertEquals("replied", originalCaptor.getValue().getStatus());
+    }
+
+    @Test
+    void replyFamilyMessagePublishesRealtimeReplyForFamily() {
+        when(currentUserService.requireRole(RoleConstants.CAREGIVER)).thenReturn(caregiverUser());
+        when(familyMessageMapper.selectOne(any())).thenReturn(familyMessage());
+
+        caregiverService.replyFamilyMessage(30L, "今天已完成康复训练，精神状态不错。");
+
+        var messageCaptor = org.mockito.ArgumentCaptor.forClass(FamilyMessage.class);
+        verify(familyMessageMapper).insert(messageCaptor.capture());
+        verify(realtimeNotificationService).publishFamilyMessage(messageCaptor.getValue(), "caregiver_reply");
     }
 
     @Test

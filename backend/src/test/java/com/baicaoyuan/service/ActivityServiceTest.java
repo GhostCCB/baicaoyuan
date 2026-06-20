@@ -105,6 +105,28 @@ class ActivityServiceTest {
     }
 
     @Test
+    void signInReactivatesCancelledParticipantAndRestoresParticipantCount() {
+        when(currentUserService.requireCenterId()).thenReturn(1L);
+        Activity activity = activity(20L);
+        activity.setCurrentParticipants(1);
+        when(activityMapper.selectOne(any())).thenReturn(activity);
+        ActivitySignIn cancelled = signIn(91L, 20L, 1L, "cancelled");
+        when(elderlyMapper.selectCount(any())).thenReturn(1L);
+        when(signInMapper.selectOne(any())).thenReturn(cancelled);
+
+        activityService.signIn(20L, 1L);
+
+        var signInCaptor = org.mockito.ArgumentCaptor.forClass(ActivitySignIn.class);
+        verify(signInMapper).updateById(signInCaptor.capture());
+        assertEquals("signed", signInCaptor.getValue().getStatus());
+        assertEquals("checked_in", signInCaptor.getValue().getRemark());
+
+        var activityCaptor = org.mockito.ArgumentCaptor.forClass(Activity.class);
+        verify(activityMapper).updateById(activityCaptor.capture());
+        assertEquals(2, activityCaptor.getValue().getCurrentParticipants());
+    }
+
+    @Test
     void completeActivityStoresReviewAndMarksActivityFinished() {
         when(currentUserService.requireCenterId()).thenReturn(1L);
         Activity activity = activity(20L);

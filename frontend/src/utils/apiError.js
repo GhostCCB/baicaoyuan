@@ -29,3 +29,16 @@ export function normalizeApiError(error, fallback = '请求失败') {
 
   return createApiError({}, undefined, fallback)
 }
+
+export function apiErrorMessage(error, fallback = '请求失败') {
+  if (error instanceof Error && error.message) {
+    return error.message
+  }
+
+  const payload = error?.response?.data
+  if (payload && typeof payload === 'object') {
+    return payload.msg || payload.message || fallback
+  }
+
+  return fallback
+}

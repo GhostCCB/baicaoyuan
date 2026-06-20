@@ -24,6 +24,7 @@ const EXPECTED_DEMO_ROLES = [
       '/admin/management',
       '/admin/management/schedules',
       '/admin/management/activities',
+      '/admin/management/announcements',
       '/admin/management/messages',
       '/admin/management/alerts',
     ],
@@ -39,6 +40,7 @@ const EXPECTED_DEMO_ROLES = [
       '/caregiver/tasks',
       '/caregiver/schedule',
       '/caregiver/messages',
+      '/caregiver/announcements',
     ],
   },
   {
@@ -50,6 +52,7 @@ const EXPECTED_DEMO_ROLES = [
       '/family/report',
       '/family/activities',
       '/family/messages',
+      '/family/announcements',
     ],
   },
   {

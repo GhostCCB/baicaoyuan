@@ -1,11 +1,13 @@
 package com.baicaoyuan.service;
 
 import com.baicaoyuan.dto.CenterTaskDTO;
+import com.baicaoyuan.dto.FamilyRelationDTO;
 import com.baicaoyuan.dto.ScheduleDTO;
 import com.baicaoyuan.dto.StaffDTO;
 import com.baicaoyuan.entity.CaregiverTask;
 import com.baicaoyuan.entity.CaregiverSchedule;
 import com.baicaoyuan.entity.Elderly;
+import com.baicaoyuan.entity.FamilyElderlyRelation;
 import com.baicaoyuan.entity.FamilyMessage;
 import com.baicaoyuan.entity.User;
 import com.baicaoyuan.exception.CustomerException;
@@ -36,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -52,6 +55,7 @@ class CenterManagementServiceTest {
     @Mock private FamilyMessageMapper familyMessageMapper;
     @Mock private CurrentUserService currentUserService;
     @Mock private PasswordEncoder passwordEncoder;
+    @Mock private RealtimeNotificationService realtimeNotificationService;
 
     @InjectMocks
     private CenterManagementServiceImpl service;
@@ -184,6 +188,20 @@ class CenterManagementServiceTest {
     }
 
     @Test
+    void replyFamilyMessagePublishesRealtimeReplyForFamily() {
+        when(currentUserService.requireRole(RoleConstants.CENTER_ADMIN)).thenReturn(managerUser());
+        when(currentUserService.requireCenterId()).thenReturn(10L);
+        when(familyMessageMapper.selectOne(any())).thenReturn(managerMessage());
+        when(elderlyMapper.selectCount(any())).thenReturn(1L);
+
+        service.replyFamilyMessage(40L, "收到建议，本周例会会安排开放日方案评估。");
+
+        ArgumentCaptor<FamilyMessage> captor = ArgumentCaptor.forClass(FamilyMessage.class);
+        verify(familyMessageMapper).insert(captor.capture());
+        verify(realtimeNotificationService).publishFamilyMessage(captor.getValue(), "manager_reply");
+    }
+
+    @Test
     void markFamilyMessageReadUpdatesUnreadManagerMessage() {
         when(currentUserService.requireRole(RoleConstants.CENTER_ADMIN)).thenReturn(managerUser());
         when(currentUserService.requireCenterId()).thenReturn(10L);
@@ -221,6 +239,97 @@ class CenterManagementServiceTest {
         assertEquals(null, task.getElderlyId());
         assertEquals("activity_host", task.getTaskType());
         assertEquals("pending", task.getStatus());
+    }
+
+    @Test
+    void createTaskPublishesRealtimeTaskChangeForCaregiver() {
+        when(currentUserService.requireCenterId()).thenReturn(10L);
+        when(userMapper.selectCount(any())).thenReturn(1L);
+        when(elderlyMapper.selectCount(any())).thenReturn(1L);
+        CenterTaskDTO dto = new CenterTaskDTO();
+        dto.setCaregiverId(20L);
+        dto.setElderlyId(1L);
+        dto.setTaskType("activity_host");
+        dto.setTitle("组织太极拳活动");
+        dto.setScheduledTime(LocalDateTime.of(2026, 6, 12, 13, 30));
+
+        service.createTask(dto);
+
+        ArgumentCaptor<CaregiverTask> captor = ArgumentCaptor.forClass(CaregiverTask.class);
+        verify(taskMapper).insert(captor.capture());
+        verify(realtimeNotificationService).publishCaregiverTask(captor.getValue(), "created");
+    }
+
+    @Test
+    void rejectsFamilyRelationWhenFamilyAccountBelongsToAnotherInstitution() {
+        when(currentUserService.requireCenterId()).thenReturn(10L);
+        when(elderlyMapper.selectCount(any())).thenReturn(1L);
+        User family = familyUser();
+        family.setCenterId(99L);
+        family.setStatus(1);
+        when(userMapper.selectOne(any())).thenReturn(family);
+        FamilyRelationDTO dto = new FamilyRelationDTO();
+        dto.setFamilyUserId(8L);
+        dto.setRelation("儿子");
+
+        assertThrows(CustomerException.class, () -> service.addFamilyRelation(1L, dto));
+
+        verify(relationMapper, never()).insert(any(FamilyElderlyRelation.class));
+    }
+
+    @Test
+    void createsFamilyRelationForOwnedElderlyAndSameInstitutionFamilyAccount() {
+        when(currentUserService.requireCenterId()).thenReturn(10L);
+        when(elderlyMapper.selectCount(any())).thenReturn(1L);
+        User family = familyUser();
+        family.setCenterId(10L);
+        family.setStatus(1);
+        when(userMapper.selectOne(any())).thenReturn(family);
+        when(relationMapper.selectCount(any())).thenReturn(0L);
+        FamilyRelationDTO dto = new FamilyRelationDTO();
+        dto.setFamilyUserId(8L);
+        dto.setRelation("儿子");
+
+        service.addFamilyRelation(1L, dto);
+
+        ArgumentCaptor<FamilyElderlyRelation> captor = ArgumentCaptor.forClass(FamilyElderlyRelation.class);
+        verify(relationMapper).insert(captor.capture());
+        assertEquals(1L, captor.getValue().getElderlyId());
+        assertEquals(8L, captor.getValue().getFamilyUserId());
+        assertEquals("儿子", captor.getValue().getRelation());
+    }
+
+    @Test
+    void rejectsDuplicateFamilyRelationForTheSameElderly() {
+        when(currentUserService.requireCenterId()).thenReturn(10L);
+        when(elderlyMapper.selectCount(any())).thenReturn(1L);
+        User family = familyUser();
+        family.setCenterId(10L);
+        family.setStatus(1);
+        when(userMapper.selectOne(any())).thenReturn(family);
+        when(relationMapper.selectCount(any())).thenReturn(1L);
+        FamilyRelationDTO dto = new FamilyRelationDTO();
+        dto.setFamilyUserId(8L);
+        dto.setRelation("儿子");
+
+        assertThrows(CustomerException.class, () -> service.addFamilyRelation(1L, dto));
+
+        verify(relationMapper, never()).insert(any(FamilyElderlyRelation.class));
+    }
+
+    @Test
+    void deletesOnlyFamilyRelationThatBelongsToTheSelectedElderly() {
+        when(currentUserService.requireCenterId()).thenReturn(10L);
+        when(elderlyMapper.selectCount(any())).thenReturn(1L);
+        FamilyElderlyRelation relation = new FamilyElderlyRelation();
+        relation.setId(30L);
+        relation.setElderlyId(1L);
+        relation.setFamilyUserId(8L);
+        when(relationMapper.selectOne(any())).thenReturn(relation);
+
+        service.deleteFamilyRelation(1L, 30L);
+
+        verify(relationMapper).deleteById(30L);
     }
 
     private FamilyMessage managerMessage() {

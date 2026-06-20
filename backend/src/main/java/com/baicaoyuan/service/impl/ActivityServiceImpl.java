@@ -133,6 +133,7 @@ public class ActivityServiceImpl implements ActivityService {
             throw new CustomerException("已签到，无需重复签到");
         }
 
+        boolean shouldIncreaseParticipants = existing == null || "cancelled".equals(existing.getStatus());
         ActivitySignIn signIn = existing == null ? new ActivitySignIn() : existing;
         if (existing == null) {
             signIn.setActivityId(activityId);
@@ -143,11 +144,12 @@ public class ActivityServiceImpl implements ActivityService {
         signIn.setRemark("checked_in");
         if (existing == null) {
             signInMapper.insert(signIn);
-
-            activity.setCurrentParticipants((activity.getCurrentParticipants() == null ? 0 : activity.getCurrentParticipants()) + 1);
-            activityMapper.updateById(activity);
         } else {
             signInMapper.updateById(signIn);
+        }
+        if (shouldIncreaseParticipants) {
+            activity.setCurrentParticipants((activity.getCurrentParticipants() == null ? 0 : activity.getCurrentParticipants()) + 1);
+            activityMapper.updateById(activity);
         }
     }
 

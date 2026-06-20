@@ -24,6 +24,7 @@ class ControllerOpenApiOperationTest {
             FamilyController.class,
             CaregiverController.class,
             ElderlyPortalController.class,
+            AnnouncementController.class,
             CenterManagementController.class,
             ActivityController.class,
             ElderlyController.class,

@@ -4,6 +4,7 @@ const MANAGEMENT_MENU = [
   { path: '/admin/management/staff', label: '人员管理', icon: 'Avatar' },
   { path: '/admin/management/schedules', label: '排班与任务', icon: 'Calendar' },
   { path: '/admin/management/activities', label: '活动管理', icon: 'Flag' },
+  { path: '/admin/management/announcements', label: '通知公告', icon: 'Bell' },
   { path: '/admin/management/messages', label: '家属留言', icon: 'ChatDotRound' },
   { path: '/admin/management/alerts', label: '预警中心', icon: 'WarningFilled' },
 ]
@@ -25,6 +26,7 @@ const CAREGIVER_MENU = [
   { path: '/caregiver/tasks', label: '任务管理', icon: 'List' },
   { path: '/caregiver/schedule', label: '排班打卡', icon: 'Calendar' },
   { path: '/caregiver/messages', label: '家属联系', icon: 'ChatDotRound' },
+  { path: '/caregiver/announcements', label: '通知公告', icon: 'Bell' },
 ]
 
 export function getAdminMenu(role) {

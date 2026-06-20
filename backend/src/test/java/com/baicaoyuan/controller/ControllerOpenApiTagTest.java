@@ -17,6 +17,7 @@ class ControllerOpenApiTagTest {
                 Map.entry(FamilyController.class, "家属端"),
                 Map.entry(CaregiverController.class, "护工端"),
                 Map.entry(ElderlyPortalController.class, "老人端"),
+                Map.entry(AnnouncementController.class, "机构公告"),
                 Map.entry(CenterManagementController.class, "机构管理者"),
                 Map.entry(ActivityController.class, "机构活动管理"),
                 Map.entry(ElderlyController.class, "机构老人档案"),

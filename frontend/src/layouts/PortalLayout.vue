@@ -107,6 +107,9 @@
                 <router-link to="/family/messages" class="menu-item" @click="handleMenuItemClick">
                   联系与留言
                 </router-link>
+                <router-link to="/family/announcements" class="menu-item" @click="handleMenuItemClick">
+                  机构公告
+                </router-link>
                 <div class="menu-item menu-item--danger" @click="handleLogout">
                   退出登录
                 </div>
@@ -220,6 +223,7 @@ import {
   notificationLevelType,
 } from '@/views/family/familyNotificationsViewModel'
 import { getElderlyEntryPath } from '@/layouts/portalNavigation'
+import { useWebSocket } from '@/composables/useWebSocket'
 
 const route = useRoute()
 const router = useRouter()
@@ -230,7 +234,14 @@ const showUserDropdown = ref(false)
 const showNotificationPanel = ref(false)
 const notificationsLoading = ref(false)
 const notifications = ref([])
+const {
+  connected: realtimeConnected,
+  connect: connectRealtime,
+  subscribeFamilyMessages,
+} = useWebSocket({ autoConnect: false })
 let leaveTimer = null
+let familyMessageSubscription = null
+let subscribedFamilyUserId = null
 
 const isHomePage = computed(() => route.path === '/family')
 const unreadNotificationCount = computed(() => countUnreadNotifications(notifications.value))
@@ -282,6 +293,7 @@ const menuItems = computed(() => [
   },
   { path: '/family/report', label: 'AI报告' },
   { path: '/family/messages', label: '联系' },
+  { path: '/family/announcements', label: '公告' },
   { path: elderlyEntryPath.value, label: '老人端' },
   { path: '/family/about', label: '关于我们' },
 ])
@@ -312,6 +324,7 @@ const mobileItems = computed(() => {
     },
     { path: '/family/report', label: 'AI报告' },
     { path: '/family/messages', label: '联系与留言' },
+    { path: '/family/announcements', label: '机构公告' },
     { path: elderlyEntryPath.value, label: '老人端' },
     { path: '/family/about', label: '关于我们' },
   ]
@@ -457,6 +470,34 @@ watch(
       showNotificationPanel.value = false
     }
   },
+)
+
+watch(
+  [() => userStore.userInfo?.id, () => userStore.userInfo?.role, realtimeConnected],
+  ([id, role, isConnected]) => {
+    if (familyMessageSubscription && subscribedFamilyUserId !== id) {
+      familyMessageSubscription.unsubscribe?.()
+      familyMessageSubscription = null
+      subscribedFamilyUserId = null
+    }
+    if (!id || role !== 'family') {
+      return
+    }
+    if (!isConnected) {
+      connectRealtime()
+      return
+    }
+    if (!familyMessageSubscription) {
+      familyMessageSubscription = subscribeFamilyMessages(id, (message) => {
+        ElMessage.success('收到新的家属留言回复')
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('baicaoyuan:family-message-received', { detail: message }))
+        }
+      })
+      subscribedFamilyUserId = id
+    }
+  },
+  { immediate: true },
 )
 
 onMounted(() => {

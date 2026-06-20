@@ -151,6 +151,43 @@ class FamilyServiceTest {
     }
 
     @Test
+    void generateHealthReportCreatesDemoFallbackWhenThereAreNoDeviceLogs() {
+        when(currentUserService.requireRole(RoleConstants.FAMILY)).thenReturn(familyUser());
+        when(relationMapper.selectCount(any())).thenReturn(1L);
+        when(elderlyMapper.selectById(1L)).thenReturn(elderly(1L, "王奶奶"));
+        when(healthLogMapper.selectList(any())).thenReturn(List.of());
+
+        familyService.generateHealthReport(1L);
+
+        var reportCaptor = org.mockito.ArgumentCaptor.forClass(HealthReport.class);
+        verify(healthReportMapper).insert(reportCaptor.capture());
+        HealthReport report = reportCaptor.getValue();
+        assertEquals("demo", report.getAiGenerated());
+        assertTrue(report.getSummary().contains("暂无设备采集数据"));
+        assertTrue(report.getAnalysis().contains("缺少连续健康日志"));
+        assertTrue(report.getSuggestion().contains("健康数据采集"));
+    }
+
+    @Test
+    void generateHealthReportKeepsWarningAdviceWhenRecentLogsAreAbnormal() {
+        when(currentUserService.requireRole(RoleConstants.FAMILY)).thenReturn(familyUser());
+        when(relationMapper.selectCount(any())).thenReturn(1L);
+        when(elderlyMapper.selectById(1L)).thenReturn(elderly(1L, "王奶奶"));
+        HealthLog warningLog = healthLog(LocalDateTime.of(2026, 6, 8, 12, 0), 108.0);
+        warningLog.setBloodPressureHigh(145.0);
+        when(healthLogMapper.selectList(any())).thenReturn(List.of(warningLog));
+
+        familyService.generateHealthReport(1L);
+
+        var reportCaptor = org.mockito.ArgumentCaptor.forClass(HealthReport.class);
+        verify(healthReportMapper).insert(reportCaptor.capture());
+        HealthReport report = reportCaptor.getValue();
+        assertEquals("demo", report.getAiGenerated());
+        assertTrue(report.getSummary().contains("需要关注"));
+        assertTrue(report.getSuggestion().contains("安排复测"));
+    }
+
+    @Test
     void generateHealthReportRejectsUnrelatedElderly() {
         when(currentUserService.requireRole(RoleConstants.FAMILY)).thenReturn(familyUser());
         when(relationMapper.selectCount(any())).thenReturn(0L);

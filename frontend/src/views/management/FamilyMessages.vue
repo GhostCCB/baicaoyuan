@@ -135,6 +135,7 @@ import {
   markManagementFamilyMessageRead,
   replyManagementFamilyMessage,
 } from '@/api/management'
+import { apiErrorMessage } from '@/utils/apiError'
 import { buildFamilyMessagePreview, filterFamilyMessageInbox } from '@/views/shared/familyMessageViewModel'
 
 const loading = ref(false)
@@ -160,7 +161,7 @@ async function loadMessages() {
     const res = await getFamilyMessages()
     messages.value = Array.isArray(res.data) ? res.data : []
   } catch (error) {
-    ElMessage.error(error.response?.data?.msg || error.message || '家属留言加载失败')
+    ElMessage.error(apiErrorMessage(error, '家属留言加载失败'))
   } finally {
     loading.value = false
   }
@@ -176,7 +177,7 @@ async function openReply(message) {
       message.readStatus = 'read'
       message.readStatusText = '已读'
     } catch (error) {
-      ElMessage.error(error.response?.data?.msg || error.message || '标记已读失败')
+      ElMessage.error(apiErrorMessage(error, '标记已读失败'))
     }
   }
 }
@@ -198,7 +199,7 @@ async function submitReply() {
     replyVisible.value = false
     await loadMessages()
   } catch (error) {
-    ElMessage.error(error.response?.data?.msg || error.message || '回复发送失败')
+    ElMessage.error(apiErrorMessage(error, '回复发送失败'))
   } finally {
     replying.value = false
   }

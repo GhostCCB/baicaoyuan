@@ -8,8 +8,11 @@ import {
   caregiverAvailabilityText,
   formatBloodOxygen,
   formatBloodPressure,
+  healthAdviceText,
   healthStatusText,
   healthStatusType,
+  messageStatusText,
+  messageTimeText,
 } from '../../src/views/elderly/elderlyViewModel.js'
 
 test('buildElderlyHomeStats summarizes profile, health and activities for large cards', () => {
@@ -50,4 +53,26 @@ test('activity assist helpers guide elderly users without complex actions', () =
 test('caregiverAvailabilityText falls back when there is no shift data', () => {
   assert.equal(caregiverAvailabilityText({ shiftTypeName: '白班', shiftPeriod: '09:00-18:00' }), '白班 09:00-18:00')
   assert.equal(caregiverAvailabilityText({ name: '张护工' }), '今日排班待确认')
+})
+
+test('healthAdviceText gives elderly users clear guidance for warning, unsynced and stable data', () => {
+  assert.equal(
+    healthAdviceText({ status: 'warning', recordTime: '2026-06-19T09:30:00' }),
+    '当前有指标需要关注，如有不适请立即联系护工。',
+  )
+  assert.equal(
+    healthAdviceText({ status: 'normal' }),
+    '暂未同步健康数据，护工会在日常巡查中协助记录。',
+  )
+  assert.equal(
+    healthAdviceText({ status: 'normal', recordTime: '2026-06-19T09:30:00' }),
+    '当前关键指标平稳，请保持规律作息和适度活动。',
+  )
+})
+
+test('message helpers keep caregiver contact history readable for sent, replied, unknown and untimed messages', () => {
+  assert.equal(messageStatusText('sent'), '已发送')
+  assert.equal(messageStatusText('replied'), '已回复')
+  assert.equal(messageStatusText('archived'), '已记录')
+  assert.equal(messageTimeText(), '时间待定')
 })

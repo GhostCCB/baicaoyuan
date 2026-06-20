@@ -21,6 +21,7 @@ const router = createRouter({
         { path: 'activities/chess', component: () => import('@/views/family/activities/Chess.vue') },
         { path: 'activities/walk', component: () => import('@/views/family/activities/Walk.vue') },
         { path: 'activities', component: () => import('@/views/family/Activities.vue') },
+        { path: 'announcements', component: () => import('@/views/family/Announcements.vue'), meta: { requiresAuth: true } },
         { path: 'about', component: () => import('@/views/family/About.vue') },
         { path: 'health/heart', component: () => import('@/views/family/health/Heart.vue'), meta: { requiresAuthPrompt: true } },
         { path: 'health/temperature', component: () => import('@/views/family/health/Temperature.vue'), meta: { requiresAuthPrompt: true } },
@@ -53,6 +54,7 @@ const router = createRouter({
         { path: 'staff', component: () => import('@/views/management/Staff.vue'), meta: { title: '人员管理' } },
         { path: 'schedules', component: () => import('@/views/management/Schedules.vue'), meta: { title: '排班与任务' } },
         { path: 'activities', component: () => import('@/views/center/Activities.vue'), meta: { title: '活动管理' } },
+        { path: 'announcements', component: () => import('@/views/management/Announcements.vue'), meta: { title: '通知公告' } },
         { path: 'messages', component: () => import('@/views/management/FamilyMessages.vue'), meta: { title: '家属留言' } },
         { path: 'alerts', component: () => import('@/views/management/Alerts.vue'), meta: { title: '预警中心' } },
       ],
@@ -103,6 +105,7 @@ const router = createRouter({
         { path: 'tasks', component: () => import('@/views/caregiver/Tasks.vue'), meta: { title: '任务管理' } },
         { path: 'schedule', component: () => import('@/views/caregiver/Schedule.vue'), meta: { title: '排班打卡' } },
         { path: 'messages', component: () => import('@/views/caregiver/Messages.vue'), meta: { title: '家属联系' } },
+        { path: 'announcements', component: () => import('@/views/caregiver/Announcements.vue'), meta: { title: '通知公告' } },
       ]
     },
 

@@ -24,6 +24,7 @@ import com.baicaoyuan.mapper.UserMapper;
 import com.baicaoyuan.security.CurrentUserService;
 import com.baicaoyuan.security.RoleConstants;
 import com.baicaoyuan.service.CaregiverService;
+import com.baicaoyuan.service.RealtimeNotificationService;
 import com.baicaoyuan.util.FamilyMessageViewSupport;
 import com.baicaoyuan.vo.FamilyMessageVO;
 import com.baicaoyuan.vo.ActivityParticipantVO;
@@ -83,6 +84,9 @@ public class CaregiverServiceImpl implements CaregiverService {
 
     @Resource
     private CurrentUserService currentUserService;
+
+    @Resource
+    private RealtimeNotificationService realtimeNotificationService;
 
     private Clock clock = Clock.systemDefaultZone();
 
@@ -157,6 +161,7 @@ public class CaregiverServiceImpl implements CaregiverService {
         task.setCaregiverId(caregiver.getId());
         task.setStatus("pending");
         taskMapper.insert(task);
+        realtimeNotificationService.publishCaregiverTask(task, "created");
     }
 
     @Override
@@ -165,6 +170,7 @@ public class CaregiverServiceImpl implements CaregiverService {
         CaregiverTask task = requireOwnedTask(id, caregiver.getId());
         applyTaskDto(task, dto);
         taskMapper.updateById(task);
+        realtimeNotificationService.publishCaregiverTask(task, "updated");
     }
 
     @Override
@@ -172,19 +178,23 @@ public class CaregiverServiceImpl implements CaregiverService {
     public void completeTask(Long id, String remark) {
         User caregiver = currentUserService.requireRole(RoleConstants.CAREGIVER);
         CaregiverTask task = requireOwnedTask(id, caregiver.getId());
+        requireTaskCanComplete(task);
         task.setStatus("completed");
-        task.setCompletedTime(LocalDateTime.now());
+        task.setCompletedTime(now());
         task.setRemark(remark);
         taskMapper.updateById(task);
+        realtimeNotificationService.publishCaregiverTask(task, "completed");
     }
 
     @Override
     public void cancelTask(Long id, String reason) {
         User caregiver = currentUserService.requireRole(RoleConstants.CAREGIVER);
         CaregiverTask task = requireOwnedTask(id, caregiver.getId());
+        requireTaskCanCancel(task);
         task.setStatus("cancelled");
         task.setRemark(reason);
         taskMapper.updateById(task);
+        realtimeNotificationService.publishCaregiverTask(task, "cancelled");
     }
 
     @Override
@@ -380,6 +390,7 @@ public class CaregiverServiceImpl implements CaregiverService {
         reply.setUpdateTime(reply.getCreateTime());
         reply.setDeleted(0);
         familyMessageMapper.insert(reply);
+        realtimeNotificationService.publishFamilyMessage(reply, "caregiver_reply");
 
         original.setStatus("replied");
         original.setUpdateTime(reply.getCreateTime());
@@ -549,6 +560,24 @@ public class CaregiverServiceImpl implements CaregiverService {
             throw new CustomerException("任务不存在或无权访问");
         }
         return task;
+    }
+
+    private void requireTaskCanComplete(CaregiverTask task) {
+        if ("cancelled".equals(task.getStatus())) {
+            throw new CustomerException("已取消任务不能标记完成");
+        }
+        if ("completed".equals(task.getStatus())) {
+            throw new CustomerException("任务已完成，无需重复操作");
+        }
+    }
+
+    private void requireTaskCanCancel(CaregiverTask task) {
+        if ("completed".equals(task.getStatus())) {
+            throw new CustomerException("已完成任务不能取消");
+        }
+        if ("cancelled".equals(task.getStatus())) {
+            throw new CustomerException("任务已取消，无需重复操作");
+        }
     }
 
     private void applyTaskDto(CaregiverTask task, TaskDTO dto) {

@@ -22,7 +22,7 @@
   </div>
 </template>
 <script setup>
-import { computed, onMounted, ref } from 'vue'; import PageHeader from '@/components/admin/PageHeader.vue'; import StatusTag from '@/components/admin/StatusTag.vue'; import { getSystemDashboard } from '@/api/systemOperations'
+import { computed, onMounted, ref } from 'vue'; import PageHeader from '@/components/admin/PageHeader.vue'; import StatusTag from '@/components/admin/StatusTag.vue'; import { getSystemDashboard } from '@/api/systemOperations'; import { apiErrorMessage } from '@/utils/apiError'
 const dashboard=ref({}),loading=ref(false),error=ref('');const metrics=computed(()=>[{label:'养老机构',value:dashboard.value.centerCount??'--',note:`启用 ${dashboard.value.activeCenterCount??'--'} 家`,accent:'#dcefe6'},{label:'平台账号',value:dashboard.value.userCount??'--',note:'全角色账号总量',accent:'#dce8f3'},{label:'在册老人',value:dashboard.value.residentCount??'--',note:'仅用于运维规模判断',accent:'#eee9d8'},{label:'待处理预警',value:dashboard.value.pendingAlertCount??'--',note:'全平台业务只读统计',accent:'#f3ded8'}]);const healthRows=computed(()=>[['应用服务',dashboard.value.health?.application,'Spring Boot API'],['数据库',dashboard.value.health?.database,'业务数据存储'],['Redis',dashboard.value.health?.redis,'实时健康缓存']].map(([name,status,description])=>({name,status,description})))
-async function load(){loading.value=true;error.value='';try{const r=await getSystemDashboard();dashboard.value=r.data||{}}catch(e){error.value=e.response?.data?.msg||e.message||'系统概览加载失败'}finally{loading.value=false}} onMounted(load)
+async function load(){loading.value=true;error.value='';try{const r=await getSystemDashboard();dashboard.value=r.data||{}}catch(e){error.value=apiErrorMessage(e,'系统概览加载失败')}finally{loading.value=false}} onMounted(load)
 </script>

@@ -11,6 +11,7 @@ import com.baicaoyuan.mapper.HealthAlertMapper;
 import com.baicaoyuan.mapper.HealthLogMapper;
 import com.baicaoyuan.security.CurrentUserService;
 import com.baicaoyuan.service.HealthService;
+import com.baicaoyuan.service.RealtimeNotificationService;
 import com.baicaoyuan.vo.AlertVO;
 import com.baicaoyuan.vo.HealthDataVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -43,6 +44,9 @@ public class HealthServiceImpl implements HealthService {
     @Resource
     private RedisTemplate<String, Object> redisTemplate;
 
+    @Resource
+    private RealtimeNotificationService realtimeNotificationService;
+
     private static final String HEALTH_CACHE_PREFIX = "health:realtime:";
 
     @Override
@@ -69,6 +73,7 @@ public class HealthServiceImpl implements HealthService {
         data.put("updateTime", LocalDateTime.now().toString());
         redisTemplate.opsForHash().putAll(key, data);
         redisTemplate.expire(key, Duration.ofSeconds(3600));
+        realtimeNotificationService.publishHealthData(dto.getElderlyId(), data);
 
         // 检查告警
         checkAlerts(dto);
@@ -215,6 +220,7 @@ public class HealthServiceImpl implements HealthService {
         alert.setThreshold(threshold);
         alert.setStatus("pending");
         healthAlertMapper.insert(alert);
+        realtimeNotificationService.publishHealthAlert(alert);
     }
 
     private HealthDataVO convertToVO(HealthLog log) {

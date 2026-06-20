@@ -137,6 +137,7 @@ import { getCaptcha } from '@/api/auth'
 import { ElMessage } from 'element-plus'
 import { Setting, Monitor, User, UserFilled, Lock, Close, ArrowLeft } from '@element-plus/icons-vue'
 import { resolveLoginRole, resolvePostLoginTarget } from '@/router/postLoginRedirect'
+import { apiErrorMessage } from '@/utils/apiError'
 
 const router = useRouter()
 const route = useRoute()
@@ -270,15 +271,7 @@ async function handleLogin() {
     await router.replace(targetPath)
   } catch (error) {
     console.error('登录失败:', error)
-    // 提取错误信息
-    let errorMsg = '登录失败，请检查账号密码'
-    if (error.response?.data?.msg) {
-      errorMsg = error.response.data.msg
-    } else if (error.response?.data?.message) {
-      errorMsg = error.response.data.message
-    } else if (error.message) {
-      errorMsg = error.message
-    }
+    const errorMsg = apiErrorMessage(error, '登录失败，请检查账号密码')
 
     // 使用弹窗组件显示错误
     ElMessage.error({

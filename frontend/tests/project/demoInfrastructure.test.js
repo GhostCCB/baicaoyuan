@@ -39,7 +39,9 @@ test('frontend has environment files and npm test scripts', () => {
 
   const packageJson = JSON.parse(readProjectFile('frontend/package.json'))
   assert.equal(packageJson.scripts.test, 'node --test "tests/**/*.test.js"')
+  assert.equal(packageJson.scripts['test:demo'], 'node --test "tests/project/*.test.js"')
   assert.equal(packageJson.scripts['test:watch'], 'node --test --watch "tests/**/*.test.js"')
+  assertFile('frontend/tests/project/demoWorkflowSmoke.test.js')
 })
 
 test('demo seed data tells a complete cross-role care story', () => {
@@ -68,4 +70,16 @@ test('demo seed data tells a complete cross-role care story', () => {
   assert.match(demoGuide, /caregiver \/ caregiver123/)
   assert.match(demoGuide, /123 \/ 123/)
   assert.match(demoGuide, /elderly \/ elderly123/)
+})
+
+test('project documents realtime notification integration points', () => {
+  assertFile('docs/实时通知说明.md')
+
+  const realtimeDoc = readProjectFile('docs/实时通知说明.md')
+  assert.match(realtimeDoc, /\/ws/)
+  assert.match(realtimeDoc, /\/topic\/health\/\{elderlyId\}/)
+  assert.match(realtimeDoc, /\/topic\/caregiver\/\{caregiverId\}\/tasks/)
+  assert.match(realtimeDoc, /\/topic\/family\/\{familyUserId\}\/messages/)
+  assert.match(realtimeDoc, /RealtimeNotificationService/)
+  assert.match(realtimeDoc, /WebSocket 握手鉴权/)
 })

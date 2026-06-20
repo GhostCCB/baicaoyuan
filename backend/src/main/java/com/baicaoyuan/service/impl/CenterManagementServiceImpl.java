@@ -25,6 +25,7 @@ import com.baicaoyuan.mapper.UserMapper;
 import com.baicaoyuan.security.CurrentUserService;
 import com.baicaoyuan.security.RoleConstants;
 import com.baicaoyuan.service.CenterManagementService;
+import com.baicaoyuan.service.RealtimeNotificationService;
 import com.baicaoyuan.util.FamilyMessageViewSupport;
 import com.baicaoyuan.vo.FamilyMessageVO;
 import com.baicaoyuan.vo.TaskVO;
@@ -58,6 +59,7 @@ public class CenterManagementServiceImpl implements CenterManagementService {
     private final FamilyMessageMapper familyMessageMapper;
     private final CurrentUserService currentUserService;
     private final PasswordEncoder passwordEncoder;
+    private final RealtimeNotificationService realtimeNotificationService;
 
     @Override
     public Map<String, Object> getDashboard() {
@@ -242,6 +244,7 @@ public class CenterManagementServiceImpl implements CenterManagementService {
         BeanUtils.copyProperties(dto, task);
         task.setStatus("pending");
         taskMapper.insert(task);
+        realtimeNotificationService.publishCaregiverTask(task, "created");
     }
 
     @Override
@@ -255,6 +258,7 @@ public class CenterManagementServiceImpl implements CenterManagementService {
         task.setId(id);
         task.setStatus(status);
         taskMapper.updateById(task);
+        realtimeNotificationService.publishCaregiverTask(task, "updated");
     }
 
     @Override
@@ -287,9 +291,10 @@ public class CenterManagementServiceImpl implements CenterManagementService {
                 new LambdaQueryWrapper<User>()
                         .eq(User::getId, dto.getFamilyUserId())
                         .eq(User::getRole, RoleConstants.FAMILY)
+                        .eq(User::getCenterId, centerId)
                         .eq(User::getStatus, 1)
         );
-        if (family == null) {
+        if (family == null || !centerId.equals(family.getCenterId())) {
             throw new CustomerException("家属账号不存在或不可用");
         }
         if (relationMapper.selectCount(
@@ -389,6 +394,7 @@ public class CenterManagementServiceImpl implements CenterManagementService {
         reply.setUpdateTime(now);
         reply.setDeleted(0);
         familyMessageMapper.insert(reply);
+        realtimeNotificationService.publishFamilyMessage(reply, "manager_reply");
 
         original.setStatus("replied");
         original.setUpdateTime(now);

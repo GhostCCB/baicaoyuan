@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { createApiError, normalizeApiError } from '../../src/utils/apiError.js'
+import { apiErrorMessage, createApiError, normalizeApiError } from '../../src/utils/apiError.js'
 
 test('creates an Error from a backend result payload', () => {
   const error = createApiError(
@@ -45,4 +45,17 @@ test('normalizes a network error with a fallback message', () => {
   assert.equal(error.message, 'Network Error')
   assert.equal(error.code, undefined)
   assert.equal(error.status, undefined)
+})
+
+test('apiErrorMessage reads normalized errors before legacy axios payloads and fallback text', () => {
+  assert.equal(apiErrorMessage(new Error('统一错误信息'), '默认失败'), '统一错误信息')
+  assert.equal(
+    apiErrorMessage({ response: { data: { msg: '旧接口消息' } } }, '默认失败'),
+    '旧接口消息',
+  )
+  assert.equal(
+    apiErrorMessage({ response: { data: { message: '旧 message 字段' } } }, '默认失败'),
+    '旧 message 字段',
+  )
+  assert.equal(apiErrorMessage({}, '默认失败'), '默认失败')
 })

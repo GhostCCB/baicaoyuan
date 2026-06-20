@@ -114,6 +114,6 @@ export function messageStatusText(status) {
 }
 
 export function messageTimeText(value) {
-  if (!value) return '--'
+  if (!value) return '时间待定'
   return String(value).replace('T', ' ').slice(0, 16)
 }

@@ -8,6 +8,7 @@ const FAMILY_DEMO_PATHS = [
   '/family/report',
   '/family/activities',
   '/family/messages',
+  '/family/announcements',
 ]
 
 const ELDERLY_DEMO_PATHS = [
@@ -37,6 +38,7 @@ const DEMO_ROLE_SMOKE_BLUEPRINTS = [
       '/admin/management',
       '/admin/management/schedules',
       '/admin/management/activities',
+      '/admin/management/announcements',
       '/admin/management/messages',
       '/admin/management/alerts',
     ],
@@ -51,6 +53,7 @@ const DEMO_ROLE_SMOKE_BLUEPRINTS = [
       '/caregiver/tasks',
       '/caregiver/schedule',
       '/caregiver/messages',
+      '/caregiver/announcements',
     ],
   },
   {

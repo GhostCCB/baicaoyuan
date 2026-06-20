@@ -101,6 +101,7 @@ import { computed, onMounted, ref } from 'vue'
 import PageHeader from '@/components/admin/PageHeader.vue'
 import StatusTag from '@/components/admin/StatusTag.vue'
 import { getFamilyMessages, getManagementDashboard } from '@/api/management'
+import { apiErrorMessage } from '@/utils/apiError'
 import { buildFamilyMessagePreview } from '@/views/shared/familyMessageViewModel'
 
 const loading = ref(false)
@@ -128,7 +129,7 @@ async function loadDashboard() {
     dashboard.value = dashboardRes.data || {}
     familyMessages.value = Array.isArray(messageRes.data) ? messageRes.data : []
   } catch (e) {
-    error.value = e.response?.data?.msg || e.message || '运营数据加载失败'
+    error.value = apiErrorMessage(e, '运营数据加载失败')
   } finally {
     loading.value = false
   }

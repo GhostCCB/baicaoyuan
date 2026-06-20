@@ -82,11 +82,18 @@ import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { getAdminMenu } from '@/config/adminMenus'
 import { ROLE_NAMES } from '@/utils/constants'
+import { useWebSocket } from '@/composables/useWebSocket'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const alertCount = ref(0)
+const {
+  connected: realtimeConnected,
+  connect: connectRealtime,
+  subscribeAlerts,
+} = useWebSocket({ autoConnect: false })
+let alertSubscription = null
 
 const menuItems = computed(() => getAdminMenu(userStore.userInfo?.role))
 const modeName = computed(() => {
@@ -119,6 +126,30 @@ watch(
   (denied) => {
     if (denied === '1') {
       ElMessage.warning('无权访问该管理区域，已返回你的工作台')
+    }
+  },
+  { immediate: true },
+)
+
+watch(
+  [() => userStore.userInfo?.role, realtimeConnected],
+  ([role, isConnected]) => {
+    if (role !== 'center_admin') {
+      alertSubscription?.unsubscribe?.()
+      alertSubscription = null
+      return
+    }
+    if (!isConnected) {
+      connectRealtime()
+      return
+    }
+    if (!alertSubscription) {
+      alertSubscription = subscribeAlerts((alert, event) => {
+        alertCount.value += 1
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('baicaoyuan:health-alert-received', { detail: { alert, event } }))
+        }
+      })
     }
   },
   { immediate: true },
