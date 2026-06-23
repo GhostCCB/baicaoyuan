@@ -1,150 +1,291 @@
 <template>
-  <div class="activity-detail">
-    <section class="hero-section">
-      <span class="hero-icon">🚶</span>
-      <h1 class="hero-title">户外散步</h1>
-      <p class="hero-subtitle">呼吸新鲜空气，享受阳光</p>
+  <div class="activity-page">
+    <!-- Hero -->
+    <section class="activity-hero">
+      <div class="activity-hero__content">
+        <p class="activity-hero__eyebrow">户 外 运 动</p>
+        <h1 class="activity-hero__title">户外散步</h1>
+        <p class="activity-hero__subtitle">呼吸新鲜空气，享受温暖阳光</p>
+      </div>
+      <div class="activity-hero__scroll">
+        <span></span>
+      </div>
     </section>
-    <section class="content-section">
-      <div class="content-card">
-        <h2>活动介绍</h2>
-        <p>户外散步是一种简单而有效的锻炼方式。我们每天组织老人在公园或花园进行散步活动，呼吸新鲜空气，享受阳光，有益身心健康。</p>
-      </div>
-      <div class="info-grid">
-        <div class="info-item">
-          <span class="info-label">活动时间</span>
-          <span class="info-value">每日 07:00-08:00</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">活动地点</span>
-          <span class="info-value">园区花园</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">参与人数</span>
-          <span class="info-value">自愿参加</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">注意事项</span>
-          <span class="info-value">注意安全，量力而行</span>
+
+    <!-- 活动介绍 -->
+    <section class="activity-section activity-section--dark">
+      <div class="activity-layout">
+        <div class="activity-text">
+          <h2 class="activity-text__heading">走出去，拥抱自然</h2>
+          <p class="activity-text__body">
+            户外散步是一种简单而有效的锻炼方式。我们每天组织长者
+            在公园和花园中散步，呼吸新鲜空气，享受阳光，促进血液循环，
+            让身心在自然中得到舒展与放松。
+          </p>
         </div>
       </div>
-      <div class="placeholder-image">
-        <span>户外散步活动照片</span>
+    </section>
+
+    <!-- 活动信息 -->
+    <section class="activity-section">
+      <div class="activity-layout">
+        <div class="activity-stats">
+          <div class="activity-stat">
+            <span class="activity-stat__value">每日</span>
+            <span class="activity-stat__label">07:00 - 08:00</span>
+          </div>
+          <div class="activity-stat">
+            <span class="activity-stat__value">园区花园</span>
+            <span class="activity-stat__label">活动地点</span>
+          </div>
+          <div class="activity-stat">
+            <span class="activity-stat__value">自愿参加</span>
+            <span class="activity-stat__label">参与规模</span>
+          </div>
+          <div class="activity-stat">
+            <span class="activity-stat__value">量力而行</span>
+            <span class="activity-stat__label">注意事项</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 图片展示 -->
+    <section class="activity-media">
+      <div class="activity-media__placeholder">
+        <span>户外散步活动场景</span>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="activity-section activity-section--cta">
+      <div class="activity-layout">
+        <h2 class="activity-cta__heading">为家人报名参加</h2>
+        <p class="activity-cta__body">登录后即可为父母报名户外散步活动</p>
+        <div class="activity-cta__actions">
+          <router-link to="/family/activities" class="tds-btn tcl-button tcl-button--outline-light">
+            查看全部活动
+          </router-link>
+        </div>
       </div>
     </section>
   </div>
 </template>
 
+<script setup>
+</script>
+
 <style scoped>
-.activity-detail {
-  background: #ffffff;
-  color: #1a1a1a;
-  min-height: 100vh;
+.activity-page {
+  background: #000;
+  color: var(--tds-white);
 }
 
-.hero-section {
-  height: 50vh;
-  min-height: 350px;
+.activity-hero {
+  position: relative;
+  height: 100vh;
+  min-height: 600px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafb 100%);
+  background: linear-gradient(180deg, #0a0f0d 0%, #0d1512 60%, #000 100%);
   text-align: center;
-  padding: 2rem;
 }
 
-.hero-icon {
-  font-size: 5rem;
-  margin-bottom: 1rem;
+.activity-hero__content {
+  max-width: 680px;
+  padding: 0 32px;
 }
 
-.hero-title {
-  font-size: clamp(2.5rem, 6vw, 4rem);
-  font-weight: 700;
-  color: #1a1a1a;
-  letter-spacing: -0.02em;
-  margin-bottom: 0.5rem;
-}
-
-.hero-subtitle {
-  font-size: 1.25rem;
-  color: #666666;
-}
-
-.content-section {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 4rem 2rem;
-}
-
-.content-card {
-  background: #f8fafb;
-  border: 1px solid #f0f0f0;
-  border-radius: 0.75rem;
-  padding: 2rem;
-  margin-bottom: 2rem;
-}
-
-.content-card h2 {
-  font-size: 1.5rem;
+.activity-hero__eyebrow {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13px;
   font-weight: 600;
-  color: #1a1a1a;
-  margin-bottom: 1rem;
-}
-
-.content-card p {
-  font-size: 1rem;
-  color: #666666;
-  line-height: 1.8;
-}
-
-.info-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
-  margin-bottom: 2rem;
-}
-
-.info-item {
-  background: #f8fafb;
-  border: 1px solid #f0f0f0;
-  border-radius: 0.5rem;
-  padding: 1.25rem;
-}
-
-.info-label {
-  display: block;
-  font-size: 0.75rem;
-  color: #888888;
+  color: rgba(255, 255, 255, 0.52);
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
-  margin-bottom: 0.5rem;
+  margin: 0 0 20px 0;
 }
 
-.info-value {
-  font-size: 1.125rem;
+.activity-hero__title {
+  font-family: 'TDS', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: clamp(44px, 5.2vw, 72px);
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--tds-white);
+  letter-spacing: -0.045em;
+  line-height: 1.06;
+  margin: 0 0 16px 0;
 }
 
-.placeholder-image {
-  height: 300px;
-  background: linear-gradient(135deg, #f8fafb 0%, #e8f4ec 100%);
-  border-radius: 0.75rem;
+.activity-hero__subtitle {
+  font-size: clamp(16px, 1.3vw, 20px);
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+  letter-spacing: 0.01em;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.activity-hero__scroll {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.activity-hero__scroll span {
+  display: block;
+  width: 1px;
+  height: 48px;
+  background: rgba(255, 255, 255, 0.24);
+  animation: scroll-line 2s ease-in-out infinite;
+}
+
+@keyframes scroll-line {
+  0%, 100% { opacity: 0.24; }
+  50% { opacity: 0.8; }
+}
+
+.activity-section {
+  padding: clamp(80px, 12vh, 128px) 24px;
+}
+
+.activity-section--dark {
+  background: #080c0a;
+}
+
+.activity-section--cta {
   display: flex;
   align-items: center;
   justify-content: center;
+  min-height: 70vh;
+  text-align: center;
+  background: linear-gradient(180deg, #0a0f0d 0%, #060a08 100%);
 }
 
-.placeholder-image span {
-  font-size: 0.875rem;
-  color: #aaaaaa;
+.activity-layout {
+  max-width: 960px;
+  margin: 0 auto;
 }
 
-@media (max-width: 768px) {
-  .info-grid {
-    grid-template-columns: 1fr;
+.activity-text {
+  max-width: 720px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.activity-text__heading {
+  font-family: 'TDS', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: clamp(28px, 3vw, 42px);
+  font-weight: 600;
+  color: var(--tds-white);
+  letter-spacing: -0.04em;
+  line-height: 1.18;
+  margin: 0 0 24px 0;
+}
+
+.activity-text__body {
+  font-size: clamp(15px, 1.2vw, 18px);
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.74);
+  line-height: 1.75;
+  margin: 0;
+}
+
+.activity-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(32px, 6vw, 80px);
+  text-align: center;
+}
+
+.activity-stat__value {
+  display: block;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: clamp(18px, 1.8vw, 26px);
+  font-weight: 600;
+  color: var(--tds-white);
+  letter-spacing: -0.03em;
+  margin-bottom: 8px;
+}
+
+.activity-stat__label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.46);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.activity-media {
+  width: 100%;
+}
+
+.activity-media__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: min(60vh, 520px);
+  background: linear-gradient(135deg, #111614 0%, #0a0e0c 100%);
+  color: rgba(255, 255, 255, 0.18);
+  font-size: clamp(18px, 2vw, 28px);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.activity-cta__heading {
+  font-family: 'TDS', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: clamp(28px, 3.6vw, 48px);
+  font-weight: 600;
+  color: var(--tds-white);
+  letter-spacing: -0.04em;
+  margin: 0 0 16px 0;
+}
+
+.activity-cta__body {
+  font-size: 17px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.64);
+  margin: 0 0 36px 0;
+}
+
+.activity-cta__actions {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.tds-btn {
+  display: inline-block;
+  padding: 11px 24px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 4px;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  border: none;
+  letter-spacing: 0.02em;
+}
+
+.tcl-button--outline-light {
+  background: transparent;
+  color: var(--tds-white);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.tcl-button--outline-light:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--tds-white);
+}
+
+@media (max-width: 640px) {
+  .activity-stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 40px 24px;
   }
 }
 </style>
