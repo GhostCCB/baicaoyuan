@@ -1,69 +1,78 @@
 <template>
-  <div class="activity-page">
-    <!-- Hero -->
-    <section class="activity-hero">
-      <div class="activity-hero__content">
-        <p class="activity-hero__eyebrow">休 闲 娱 乐</p>
-        <h1 class="activity-hero__title">棋牌娱乐</h1>
-        <p class="activity-hero__subtitle">以棋会友，乐在其中</p>
+  <div class="tesla-activity">
+    <!-- Hero Section -->
+    <section class="tcl-hero">
+      <div class="tcl-hero__media">
+        <img class="tcl-hero__image" src="/images/activity-chess-hero.jpg" alt="棋牌娱乐" />
+        <div class="tcl-hero__shade"></div>
       </div>
-      <div class="activity-hero__scroll">
-        <span></span>
+      <div class="tcl-hero__content">
+        <p class="tcl-hero__eyebrow">休 闲 娱 乐</p>
+        <h1 class="tcl-hero__heading">棋牌娱乐</h1>
+        <p class="tcl-hero__subcopy">以棋会友，乐在其中</p>
+      </div>
+      <div class="tcl-hero__end">
+        <section class="tcl-badges">
+          <section class="tcl-badge">
+            <div class="tcl-badge__copy">
+              <span class="tcl-badge__number">每日</span>
+            </div>
+            <p class="tcl-badge__label">14:00 – 17:00</p>
+          </section>
+          <section class="tcl-badge">
+            <div class="tcl-badge__copy">
+              <span class="tcl-badge__number">棋牌活动室</span>
+            </div>
+            <p class="tcl-badge__label">活动地点</p>
+          </section>
+          <section class="tcl-badge">
+            <div class="tcl-badge__copy">
+              <span class="tcl-badge__number">人数不限</span>
+            </div>
+            <p class="tcl-badge__label">参与规模</p>
+          </section>
+        </section>
       </div>
     </section>
 
     <!-- 活动介绍 -->
-    <section class="activity-section activity-section--dark">
-      <div class="activity-layout">
-        <div class="activity-text">
-          <h2 class="activity-text__heading">方寸之间，其乐无穷</h2>
-          <p class="activity-text__body">
-            棋牌活动是长者喜爱的传统娱乐方式。我们提供麻将、象棋、
-            扑克等多种项目，让长者在轻松愉悦的对弈中锻炼思维、
-            增进友谊，享受充实而快乐的午后时光。
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 活动信息 -->
-    <section class="activity-section">
-      <div class="activity-layout">
-        <div class="activity-stats">
-          <div class="activity-stat">
-            <span class="activity-stat__value">每日</span>
-            <span class="activity-stat__label">14:00 - 17:00</span>
-          </div>
-          <div class="activity-stat">
-            <span class="activity-stat__value">棋牌活动室</span>
-            <span class="activity-stat__label">活动地点</span>
-          </div>
-          <div class="activity-stat">
-            <span class="activity-stat__value">人数不限</span>
-            <span class="activity-stat__label">参与规模</span>
-          </div>
-          <div class="activity-stat">
-            <span class="activity-stat__value">麻将 · 象棋 · 扑克</span>
-            <span class="activity-stat__label">提供项目</span>
+    <section class="tcl-text-panel">
+      <div class="tcl-text-panel__inner">
+        <h2 class="tcl-text-panel__title">方寸之间，其乐无穷</h2>
+        <div class="tcl-text-panel__body">
+          <p>棋牌活动是长者喜爱的传统娱乐方式。我们提供麻将、象棋、扑克等多种项目，让长者在轻松愉悦的对弈中锻炼思维、增进友谊，享受充实而快乐的午后时光。</p>
+          <div class="tcl-text-panel__tags">
+            <span>益智健脑</span>
+            <span>以棋会友</span>
+            <span>多种项目</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 活动场景 -->
-    <section class="activity-media">
-      <div class="activity-media__image">
-        <span>棋牌活动现场</span>
-      </div>
+    <!-- 场景展示 -->
+    <section class="tcl-story">
+      <article class="tcl-feature-block">
+        <figure class="tcl-feature-media">
+          <img class="tcl-feature-media__image" src="/images/activity-chess-scene.jpg" alt="棋牌活动现场" />
+        </figure>
+        <div class="tcl-feature-copy">
+          <h3 class="tcl-feature-copy__title">落子有声，笑语满堂</h3>
+          <div class="tcl-feature-copy__body">
+            <p>午后的棋牌室总是充满了欢声笑语。长者们或专注对弈，或轻松交谈，在象棋、麻将与扑克的方寸之间，演绎着属于他们的智慧与温情。</p>
+            <a href="#" class="tds-link">了解更多</a>
+          </div>
+        </div>
+      </article>
     </section>
 
     <!-- CTA -->
-    <section class="activity-section activity-section--cta">
-      <div class="activity-layout">
-        <h2 class="activity-cta__heading">为家人报名参加</h2>
-        <p class="activity-cta__body">登录后即可为父母报名棋牌娱乐活动</p>
-        <div class="activity-cta__actions">
-          <router-link to="/family/activities" class="tds-btn tcl-button tcl-button--outline-light">
+    <section class="tcl-cta">
+      <div class="tcl-cta__inner">
+        <h2 class="tcl-cta__heading">为家人报名参加</h2>
+        <p class="tcl-cta__body">登录后即可为父母报名棋牌娱乐活动</p>
+        <div class="tcl-cta__actions">
+          <router-link to="/family/activities" class="tds-btn tcl-btn-outline">
             查看全部活动
           </router-link>
         </div>
@@ -76,219 +85,315 @@
 </script>
 
 <style scoped>
-.activity-page {
+/* ==================== 对标首页 Tesla UI 设计系统 ==================== */
+
+.tesla-activity {
+  --tds-white: #ffffff;
+  font-family: 'TDS', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   background: #000;
-  color: #ffffff;
+  color: var(--tds-white);
 }
 
-.activity-hero {
+/* ==================== Hero ==================== */
+.tcl-hero {
   position: relative;
+  width: 100%;
   height: 100vh;
   min-height: 600px;
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  background-image: url('/images/activity-chess-hero.jpg');
-  background-size: cover;
-  background-position: center 40%;
-  text-align: center;
+  overflow: hidden;
+  background: #111;
+}
+
+.tcl-hero__media {
+  position: absolute;
+  inset: 0;
   overflow: hidden;
 }
 
-/* 深色遮罩 - 木色调 */
-.activity-hero::before {
-  content: '';
+.tcl-hero__image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.tcl-hero__shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(24,10,2,0.6) 0%, rgba(0,0,0,0.76) 100%);
-  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(12,18,16,0.5) 0%, rgba(12,18,16,0.14) 34%, rgba(8,18,16,0.68) 100%),
+    radial-gradient(circle at 50% 18%, rgba(255,255,255,0.12), transparent 32%);
 }
 
-.activity-hero__content {
+.tcl-hero__content {
   position: relative;
-  z-index: 2;
-  max-width: 680px;
-  padding: 0 32px;
+  z-index: 10;
+  width: 100%;
+  max-width: 620px;
+  padding: clamp(128px, 21vh, 172px) 24px 0;
+  text-align: center;
 }
 
-.activity-hero__eyebrow {
+.tcl-hero__eyebrow {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 13px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.52);
+  color: rgba(255,255,255,0.52);
   letter-spacing: 0.22em;
   text-transform: uppercase;
   margin: 0 0 20px 0;
+  text-shadow: 0 2px 14px rgba(0,0,0,0.4);
 }
 
-.activity-hero__title {
+.tcl-hero__heading {
   font-family: 'TDS', -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: clamp(44px, 5.2vw, 72px);
+  font-size: clamp(36px, 3.7vw, 52px);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--tds-white);
   letter-spacing: -0.045em;
-  line-height: 1.06;
-  margin: 0 0 16px 0;
+  line-height: 1.04;
+  margin: 0 0 10px 0;
+  text-shadow: 0 2px 18px rgba(0,0,0,0.38);
 }
 
-.activity-hero__subtitle {
-  font-size: clamp(16px, 1.3vw, 20px);
+.tcl-hero__subcopy {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: clamp(16px, 1.25vw, 19px);
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255,255,255,0.9);
+  line-height: 1.36;
+  margin: 0;
   letter-spacing: 0.01em;
-  line-height: 1.5;
-  margin: 0;
+  text-shadow: 0 2px 14px rgba(0,0,0,0.4);
 }
 
-.activity-hero__scroll {
+/* Hero badges */
+.tcl-hero__end {
   position: absolute;
-  bottom: 40px;
   left: 50%;
+  bottom: clamp(56px, 9vh, 88px);
+  z-index: 10;
+  width: min(780px, calc(100% - 64px));
   transform: translateX(-50%);
-  z-index: 2;
 }
 
-.activity-hero__scroll span {
-  display: block;
-  width: 1px;
-  height: 48px;
-  background: rgba(255, 255, 255, 0.24);
-  animation: scroll-line 2s ease-in-out infinite;
-}
-
-@keyframes scroll-line {
-  0%, 100% { opacity: 0.24; }
-  50% { opacity: 0.8; }
-}
-
-.activity-section {
-  padding: clamp(80px, 12vh, 128px) 24px;
-}
-
-.activity-section--dark {
-  background: #080c0a;
-}
-
-.activity-section--cta {
+.tcl-badges {
   display: flex;
+  justify-content: space-between;
+  gap: clamp(36px, 8vw, 104px);
+}
+
+.tcl-badge {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  min-height: 70vh;
-  text-align: center;
-  background: linear-gradient(180deg, #0a0f0d 0%, #060a08 100%);
+  min-width: 156px;
+  color: var(--tds-white);
+  text-shadow: 0 2px 18px rgba(0,0,0,0.42);
 }
 
-.activity-layout {
-  max-width: 960px;
-  margin: 0 auto;
+.tcl-badge__copy {
+  margin-bottom: 6px;
 }
 
-.activity-text {
-  max-width: 720px;
-  margin: 0 auto;
-  text-align: center;
-}
-
-.activity-text__heading {
-  font-family: 'TDS', -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: clamp(28px, 3vw, 42px);
+.tcl-badge__number {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: clamp(27px, 2.85vw, 39px);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--tds-white);
   letter-spacing: -0.04em;
-  line-height: 1.18;
-  margin: 0 0 24px 0;
+  line-height: 1.12;
 }
 
-.activity-text__body {
-  font-size: clamp(15px, 1.2vw, 18px);
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.74);
-  line-height: 1.75;
+.tcl-badge__label {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.88);
+  letter-spacing: 0.06em;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* ==================== Text Panel ==================== */
+.tcl-text-panel {
+  width: 100%;
+  padding: clamp(64px, 9vh, 104px) 24px clamp(56px, 8vh, 92px);
+  background: #000;
+  color: var(--tds-white);
+}
+
+.tcl-text-panel__inner {
+  width: min(1120px, calc(100vw - clamp(180px, 18vw, 340px)));
+  display: grid;
+  grid-template-columns: minmax(240px, 0.82fr) minmax(360px, 1.18fr);
+  gap: clamp(48px, 6vw, 86px);
+  margin: 0 auto;
+  align-items: start;
+}
+
+.tcl-text-panel__title {
+  color: var(--tds-white);
+  font-size: clamp(28px, 2.65vw, 42px);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.14;
   margin: 0;
 }
 
-.activity-stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: clamp(32px, 6vw, 80px);
-  text-align: center;
+.tcl-text-panel__body {
+  color: rgba(255,255,255,0.82);
+  font-size: clamp(15px, 1.15vw, 18px);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.7;
 }
 
-.activity-stat__value {
-  display: block;
-  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: clamp(18px, 1.8vw, 26px);
+.tcl-text-panel__body p {
+  margin: 0;
+}
+
+.tcl-text-panel__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.tcl-text-panel__tags span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 999px;
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.76);
+  font-size: 13px;
   font-weight: 600;
-  color: #ffffff;
-  letter-spacing: -0.03em;
-  margin-bottom: 8px;
+  letter-spacing: 0.04em;
 }
 
-.activity-stat__label {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.46);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+/* ==================== Story / Feature Block ==================== */
+.tcl-story {
+  width: 100%;
+  background: #000;
+  padding: 0 0 clamp(72px, 10vh, 112px);
 }
 
-.activity-media {
+.tcl-feature-block {
   width: 100%;
 }
 
-.activity-media__image {
-  position: relative;
+.tcl-feature-media {
+  width: min(1120px, calc(100vw - clamp(180px, 18vw, 340px)));
+  aspect-ratio: 16 / 9.1;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #111;
+}
+
+.tcl-feature-media__image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center center;
+}
+
+.tcl-feature-copy {
+  width: min(1120px, calc(100vw - clamp(180px, 18vw, 340px)));
+  display: grid;
+  grid-template-columns: minmax(240px, 0.82fr) minmax(360px, 1.18fr);
+  gap: clamp(48px, 6vw, 86px);
+  margin: clamp(38px, 5vh, 56px) auto 0;
+  align-items: start;
+}
+
+.tcl-feature-copy__title {
+  color: var(--tds-white);
+  font-size: clamp(24px, 2.35vw, 36px);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.16;
+  margin: 0;
+}
+
+.tcl-feature-copy__body {
+  color: rgba(255,255,255,0.82);
+  font-size: clamp(15px, 1.15vw, 18px);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.65;
+}
+
+.tcl-feature-copy__body p {
+  margin: 0;
+}
+
+.tds-link {
+  display: inline-block;
+  color: var(--tds-white);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  margin-top: 22px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255,255,255,0.36);
+  transition: border-color 0.3s ease;
+}
+
+.tds-link:hover {
+  border-bottom-color: var(--tds-white);
+}
+
+/* ==================== CTA ==================== */
+.tcl-cta {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: min(70vh, 560px);
-  background-image: url('/images/activity-chess-scene.jpg');
-  background-size: cover;
-  background-position: center;
-  color: rgba(255, 255, 255, 0.18);
-  font-size: clamp(18px, 2vw, 28px);
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  overflow: hidden;
+  min-height: 78vh;
+  text-align: center;
+  background: linear-gradient(180deg, #0a0f0d 0%, #060a08 100%);
+  padding: 0 24px;
 }
 
-.activity-media__image::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(24,10,2,0.4) 0%, rgba(0,0,0,0.65) 100%);
-  z-index: 1;
+.tcl-cta__inner {
+  max-width: 700px;
+  margin: 0 auto;
 }
 
-.activity-media__image span {
-  position: relative;
-  z-index: 2;
-}
-
-.activity-cta__heading {
+.tcl-cta__heading {
   font-family: 'TDS', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: clamp(28px, 3.6vw, 48px);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--tds-white);
   letter-spacing: -0.04em;
   margin: 0 0 16px 0;
 }
 
-.activity-cta__body {
+.tcl-cta__body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 17px;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.64);
+  color: rgba(255,255,255,0.64);
   margin: 0 0 36px 0;
 }
 
-.activity-cta__actions {
+.tcl-cta__actions {
   display: flex;
   justify-content: center;
   gap: 16px;
 }
 
+/* Button */
 .tds-btn {
   display: inline-block;
   padding: 11px 24px;
@@ -303,21 +408,40 @@
   letter-spacing: 0.02em;
 }
 
-.tcl-button--outline-light {
+.tcl-btn-outline {
   background: transparent;
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: var(--tds-white);
+  border: 1px solid rgba(255,255,255,0.4);
 }
 
-.tcl-button--outline-light:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: #ffffff;
+.tcl-btn-outline:hover {
+  background: rgba(255,255,255,0.1);
+  border-color: var(--tds-white);
 }
 
-@media (max-width: 640px) {
-  .activity-stats {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 40px 24px;
+/* ==================== Responsive ==================== */
+@media (max-width: 768px) {
+  .tcl-text-panel__inner,
+  .tcl-feature-copy {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .tcl-feature-media {
+    border-radius: 6px;
+    aspect-ratio: 16 / 10;
+  }
+
+  .tcl-badges {
+    gap: clamp(24px, 5vw, 48px);
+  }
+
+  .tcl-badge {
+    min-width: auto;
+  }
+
+  .tcl-hero__end {
+    bottom: clamp(48px, 7vh, 72px);
   }
 }
 </style>
