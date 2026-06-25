@@ -50,9 +50,9 @@
       </div>
     </section>
 
-    <!-- 图片展示 -->
+    <!-- 活动场景 -->
     <section class="activity-media">
-      <div class="activity-media__placeholder">
+      <div class="activity-media__image">
         <span>太极拳活动现场</span>
       </div>
     </section>
@@ -89,7 +89,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background-image: url('/images/home-feature-activity.png');
+  background-image: url('/images/activity-taiji-hero.jpg');
   background-size: cover;
   background-position: center 40%;
   text-align: center;
@@ -242,16 +242,33 @@
   width: 100%;
 }
 
-.activity-media__placeholder {
+.activity-media__image {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: min(60vh, 520px);
-  background: linear-gradient(135deg, #111614 0%, #0a0e0c 100%);
+  height: min(70vh, 560px);
+  background-image: url('/images/activity-taiji-scene.jpg');
+  background-size: cover;
+  background-position: center;
   color: rgba(255, 255, 255, 0.18);
   font-size: clamp(18px, 2vw, 28px);
   font-weight: 500;
   letter-spacing: 0.06em;
+  overflow: hidden;
+}
+
+.activity-media__image::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8,28,18,0.4) 0%, rgba(0,0,0,0.65) 100%);
+  z-index: 1;
+}
+
+.activity-media__image span {
+  position: relative;
+  z-index: 2;
 }
 
 /* CTA */
