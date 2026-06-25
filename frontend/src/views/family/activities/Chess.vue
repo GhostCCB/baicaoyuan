@@ -89,11 +89,25 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(180deg, #0a0f0d 0%, #0d1512 60%, #000 100%);
+  background-image: url('/images/home-feature-activity.png');
+  background-size: cover;
+  background-position: center 40%;
   text-align: center;
+  overflow: hidden;
+}
+
+/* 深色遮罩 - 木色调 */
+.activity-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(24,10,2,0.6) 0%, rgba(0,0,0,0.76) 100%);
+  z-index: 1;
 }
 
 .activity-hero__content {
+  position: relative;
+  z-index: 2;
   max-width: 680px;
   padding: 0 32px;
 }
@@ -132,6 +146,7 @@
   bottom: 40px;
   left: 50%;
   transform: translateX(-50%);
+  z-index: 2;
 }
 
 .activity-hero__scroll span {
