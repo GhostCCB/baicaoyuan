@@ -78,7 +78,7 @@
 <style scoped>
 .activity-page {
   background: #000;
-  color: var(--tds-white);
+  color: #ffffff;
 }
 
 .activity-hero {
@@ -112,7 +112,7 @@
   font-family: 'TDS', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: clamp(44px, 5.2vw, 72px);
   font-weight: 600;
-  color: var(--tds-white);
+  color: #ffffff;
   letter-spacing: -0.045em;
   line-height: 1.06;
   margin: 0 0 16px 0;
@@ -181,7 +181,7 @@
   font-family: 'TDS', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: clamp(28px, 3vw, 42px);
   font-weight: 600;
-  color: var(--tds-white);
+  color: #ffffff;
   letter-spacing: -0.04em;
   line-height: 1.18;
   margin: 0 0 24px 0;
@@ -208,7 +208,7 @@
   font-family: -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: clamp(18px, 1.8vw, 26px);
   font-weight: 600;
-  color: var(--tds-white);
+  color: #ffffff;
   letter-spacing: -0.03em;
   margin-bottom: 8px;
 }
@@ -244,7 +244,7 @@
   font-family: 'TDS', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: clamp(28px, 3.6vw, 48px);
   font-weight: 600;
-  color: var(--tds-white);
+  color: #ffffff;
   letter-spacing: -0.04em;
   margin: 0 0 16px 0;
 }
@@ -279,13 +279,13 @@
 
 .tcl-button--outline-light {
   background: transparent;
-  color: var(--tds-white);
+  color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.4);
 }
 
 .tcl-button--outline-light:hover {
   background: rgba(255, 255, 255, 0.1);
-  border-color: var(--tds-white);
+  border-color: #ffffff;
 }
 
 @media (max-width: 640px) {
