@@ -105,8 +105,8 @@ const stats = {
 
 <style scoped>
 .family-about {
-  background: #ffffff;
-  color: #1a1a1a;
+  background: #000;
+  color: #ffffff;
   min-height: 100vh;
 }
 
@@ -118,7 +118,7 @@ const stats = {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafb 100%);
+  background: #000;
   text-align: center;
   padding: 2rem;
 }
@@ -126,14 +126,14 @@ const stats = {
 .hero-title {
   font-size: clamp(2.5rem, 6vw, 4rem);
   font-weight: 700;
-  color: #1a1a1a;
+  color: #ffffff;
   letter-spacing: -0.02em;
   margin-bottom: 1rem;
 }
 
 .hero-subtitle {
   font-size: clamp(1rem, 2vw, 1.25rem);
-  color: #666666;
+  color: rgba(255,255,255,0.6);
   font-weight: 400;
 }
 
@@ -147,7 +147,7 @@ const stats = {
 .section-title {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   font-weight: 700;
-  color: #1a1a1a;
+  color: #ffffff;
   letter-spacing: -0.02em;
   margin-bottom: 1.5rem;
   text-align: center;
@@ -155,7 +155,7 @@ const stats = {
 
 .section-text {
   font-size: 1.125rem;
-  color: #666666;
+  color: rgba(255,255,255,0.7);
   line-height: 1.8;
   text-align: center;
   margin-bottom: 4rem;
@@ -170,8 +170,8 @@ const stats = {
 }
 
 .value-card {
-  background: #f8fafb;
-  border: 1px solid #f0f0f0;
+  background: #111;
+  border: 1px solid rgba(255,255,255,0.1);
   border-radius: 0.75rem;
   padding: 2rem;
   text-align: center;
@@ -180,7 +180,7 @@ const stats = {
 
 .value-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
 .value-icon {
@@ -191,13 +191,13 @@ const stats = {
 .value-title {
   font-size: 1.25rem;
   font-weight: 600;
-  color: #1a1a1a;
+  color: #ffffff;
   margin-bottom: 0.75rem;
 }
 
 .value-desc {
   font-size: 0.875rem;
-  color: #888888;
+  color: rgba(255,255,255,0.5);
   line-height: 1.6;
 }
 
@@ -207,8 +207,8 @@ const stats = {
   justify-content: center;
   gap: 4rem;
   padding: 3rem 0;
-  border-top: 1px solid #f0f0f0;
-  border-bottom: 1px solid #f0f0f0;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  border-bottom: 1px solid rgba(255,255,255,0.1);
   margin-bottom: 4rem;
 }
 
@@ -227,7 +227,7 @@ const stats = {
 
 .stat-label {
   font-size: 0.75rem;
-  color: #888888;
+  color: rgba(255,255,255,0.5);
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
@@ -256,7 +256,7 @@ const stats = {
 
 .contact-text {
   font-size: 1rem;
-  color: #666666;
+  color: rgba(255,255,255,0.7);
 }
 
 @media (max-width: 768px) {
